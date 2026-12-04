@@ -1,0 +1,840 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Strategy 1936</title>
+
+<style>
+:root {
+  --bg: #101820;
+  --panel: #1c2935;
+  --panel2: #263747;
+  --border: #405365;
+  --text: #e5edf4;
+  --muted: #9aabba;
+  --gold: #d3aa59;
+  --blue: #3979a9;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+  font-size: 14px;
+}
+header {
+  background: #182632;
+  border-bottom: 2px solid var(--gold);
+  padding: 12px;
+}
+.brand {
+  color: var(--gold);
+  font-size: 21px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+.subtitle { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.resource {
+  background: #253747;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px 10px;
+  flex: 1;
+  min-width: 95px;
+}
+.resource small { color: var(--muted); display: block; }
+.resource strong { font-size: 17px; }
+.layout {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  max-width: 1500px;
+  margin: auto;
+}
+.sidebar, .panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.sidebar { padding: 10px; }
+.section-label {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: bold;
+  margin: 12px 5px 7px;
+}
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+  padding: 11px 9px;
+  margin-bottom: 3px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+nav button:hover, nav button.active {
+  background: var(--panel2);
+  border-color: var(--gold);
+}
+main { min-width: 0; }
+.panel { padding: 15px; margin-bottom: 12px; }
+h2 {
+  font-size: 18px;
+  color: var(--gold);
+  margin: 0 0 13px;
+}
+h3 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.country-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.flag {
+  font-size: 40px;
+  background: #fff;
+  border-radius: 5px;
+  padding: 5px 10px;
+}
+.country-heading h2 { margin: 0 0 5px; font-size: 23px; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.stat {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+}
+.stat small { color: var(--muted); display: block; }
+.stat strong { display: block; font-size: 21px; margin-top: 5px; }
+button, select, input {
+  font: inherit;
+}
+.action {
+  background: var(--blue);
+  border: 1px solid #6296bd;
+  color: white;
+  border-radius: 4px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.action:hover { filter: brightness(1.15); }
+.action.secondary {
+  background: #354756;
+  border-color: var(--border);
+}
+.action.gold {
+  background: #725a2d;
+  border-color: var(--gold);
+}
+.time-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.time-display {
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.info-box {
+  background: #192632;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+}
+.progress {
+  height: 9px;
+  background: #101820;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  background: #b18b48;
+}
+table { width: 100%; border-collapse: collapse; }
+td, th {
+  padding: 10px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+th { color: var(--gold); }
+.log {
+  max-height: 190px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+.log-item {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+input, select {
+  background: #15222d;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 9px;
+  max-width: 100%;
+}
+footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 18px;
+  font-size: 11px;
+}
+.hidden { display: none; }
+
+@media(max-width:700px) {
+  .layout { grid-template-columns: 1fr; }
+  nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+  nav button { margin: 0; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .content-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">WORLD STRATEGY 1936</div>
+  <div class="subtitle">GLOBAL GRAND STRATEGY SIMULATION</div>
+
+  <div class="topbar">
+    <div class="resource">
+      <small>工業力</small>
+      <strong id="industryTop">50</strong>
+    </div>
+    <div class="resource">
+      <small>国民安定度</small>
+      <strong id="stabilityTop">70%</strong>
+    </div>
+    <div class="resource">
+      <small>政治力</small>
+      <strong id="politicalTop">100</strong>
+    </div>
+    <div class="resource">
+      <small>資金</small>
+      <strong id="moneyTop">500</strong>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="section-label">国家管理</div>
+  <nav id="navigation">
+    <button class="active" data-page="home">🏠 国家概要</button>
+    <button data-page="map">🗺️ 世界情勢</button>
+    <button data-page="politics">🏛️ 国内政治</button>
+    <button data-page="economy">🏭 経済・建設</button>
+    <button data-page="research">🔬 研究開発</button>
+    <button data-page="diplomacy">🤝 外交</button>
+    <button data-page="military">🎖️ 軍事概要</button>
+    <button data-page="production">⚙️ 生産管理</button>
+    <button data-page="log">📜 国家記録</button>
+  </nav>
+
+  <div class="section-label">ゲーム設定</div>
+  <button class="action secondary" style="width:100%" onclick="saveGame()">💾 セーブ</button>
+  <button class="action secondary" style="width:100%;margin-top:7px" onclick="loadGame()">📂 ロード</button>
+</aside>
+
+<main>
+
+<section class="panel">
+  <div class="time-display" id="dateDisplay">1936年1月1日</div>
+  <div class="time-controls">
+    <button class="action secondary" onclick="pauseGame()">⏸ 停止</button>
+    <button class="action" onclick="startGame()">▶ 再開</button>
+    <button class="action secondary" onclick="setSpeed(1)">1倍</button>
+    <button class="action secondary" onclick="setSpeed(2)">2倍</button>
+    <button class="action secondary" onclick="setSpeed(4)">4倍</button>
+    <button class="action secondary" onclick="advanceDay()">1日進める</button>
+    <span id="gameStatus" class="muted">停止中</span>
+  </div>
+</section>
+
+<div id="page-home" class="page">
+  <section class="panel">
+    <div class="country-heading">
+      <div class="flag">🇯🇵</div>
+      <div>
+        <h2>大日本帝国</h2>
+        <div class="muted">日本 / JAPAN / 首都：東京</div>
+      </div>
+    </div>
+    <p class="muted">1936年1月。日本は新しい時代を迎えようとしている。</p>
+  </section>
+
+  <section class="panel">
+    <h2>国家概要</h2>
+    <div class="cards">
+      <div class="stat"><small>人口</small><strong>約6,900万人</strong></div>
+      <div class="stat"><small>工業力</small><strong id="industryCard">50</strong></div>
+      <div class="stat"><small>国民安定度</small><strong id="stabilityCard">70%</strong></div>
+      <div class="stat"><small>政治力</small><strong id="politicalCard">100</strong></div>
+      <div class="stat"><small>資金</small><strong id="moneyCard">500</strong></div>
+      <div class="stat"><small>国家体制</small><strong>帝国</strong></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>国家の状況</h2>
+    <div class="content-grid">
+      <div class="info-box">
+        <h3>経済</h3>
+        <div>工業力：<span id="industryInfo">50</span></div>
+        <div class="progress"><span style="width:50%"></span></div>
+      </div>
+      <div class="info-box">
+        <h3>国内安定</h3>
+        <div>安定度：<span id="stabilityInfo">70%</span></div>
+        <div class="progress"><span style="width:70%"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>最近の国家記録</h2>
+    <div id="recentLog" class="log"></div>
+  </section>
+</div>
+
+<div id="page-map" class="page hidden">
+  <section class="panel">
+    <h2>🗺️ 世界情勢</h2>
+    <p>世界地図システムは次の開発段階で追加します。</p>
+    <div class="info-box">
+      <h3>世界の主要国</h3>
+      <table>
+        <tr><th>国家</th><th>首都</th><th>状態</th></tr>
+        <tr><td>🇯🇵 日本</td><td>東京</td><td>プレイヤー</td></tr>
+        <tr><td>🇩🇪 ドイツ</td><td>ベルリン</td><td>AI</td></tr>
+        <tr><td>🇬🇧 イギリス</td><td>ロンドン</td><td>AI</td></tr>
+        <tr><td>🇫🇷 フランス</td><td>パリ</td><td>AI</td></tr>
+        <tr><td>🇺🇸 アメリカ</td><td>ワシントン</td><td>AI</td></tr>
+        <tr><td>🇷🇺 ソ連</td><td>モスクワ</td><td>AI</td></tr>
+        <tr><td>🇨🇳 中国</td><td>南京</td><td>AI</td></tr>
+        <tr><td>🇮🇹 イタリア</td><td>ローマ</td><td>AI</td></tr>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="page-politics" class="page hidden">
+  <section class="panel">
+    <h2>🏛️ 国内政治</h2>
+    <div class="cards">
+      <div class="stat"><small>政治力</small><strong id="politicsPower">100</strong></div>
+      <div class="stat"><small>安定度</small><strong id="politicsStability">70%</strong></div>
+    </div>
+    <h3 style="margin-top:18px">政策</h3>
+    <div class="info-box">
+      <p>国内の政治・社会制度を管理する。</p>
+      <button class="action" onclick="policyAction()">国内改革を検討する（政治力20）</button>
+    </div>
+  </section>
+</div>
+
+<div id="page-economy" class="page hidden">
+  <section class="panel">
+    <h2>🏭 経済・建設</h2>
+    <div class="cards">
+      <div class="stat"><small>工業力</small><strong id="economyIndustry">50</strong></div>
+      <div class="stat"><small>資金</small><strong id="economyMoney">500</strong></div>
+    </div>
+    <div class="info-box" style="margin-top:12px">
+      <h3>工業開発計画</h3>
+      <p>工業開発を進める。資金を消費する。</p>
+      <button class="action" onclick="buildIndustry()">工業開発（資金100）</button>
+    </div>
+  </section>
+</div>
+
+<div id="page-research" class="page hidden">
+  <section class="panel">
+    <h2>🔬 研究開発</h2>
+    <p class="muted">研究は時間をかけて進行するシステムとして実装予定。</p>
+    <div id="researchList"></div>
+  </section>
+</div>
+
+<div id="page-diplomacy" class="page hidden">
+  <section class="panel">
+    <h2>🤝 外交</h2>
+    <p>各国との関係を管理する。</p>
+    <table>
+      <tr><th>国家</th><th>関係</th><th>操作</th></tr>
+      <tr><td>🇩🇪 ドイツ</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('ドイツ')">関係を確認</button></td></tr>
+      <tr><td>🇬🇧 イギリス</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('イギリス')">関係を確認</button></td></tr>
+      <tr><td>🇺🇸 アメリカ</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('アメリカ')">関係を確認</button></td></tr>
+      <tr><td>🇷🇺 ソ連</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('ソ連')">関係を確認</button></td></tr>
+      <tr><td>🇨🇳 中国</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('中国')">関係を確認</button></td></tr>
+    </table>
+  </section>
+</div>
+
+<div id="page-military" class="page hidden">
+  <section class="panel">
+    <h2>🎖️ 軍事概要</h2>
+    <div class="cards">
+      <div class="stat"><small>陸軍</small><strong>管理準備中</strong></div>
+      <div class="stat"><small>海軍</small><strong>管理準備中</strong></div>
+      <div class="stat"><small>航空隊</small><strong>管理準備中</strong></div>
+    </div>
+    <p class="muted">軍の編制・装備・補給などの管理機能を後から追加する。</p>
+  </section>
+</div>
+
+<div id="page-production" class="page hidden">
+  <section class="panel">
+    <h2>⚙️ 生産管理</h2>
+    <p>工場の生産ラインと資源管理を行う画面。</p>
+    <div class="info-box">
+      <h3>生産システム</h3>
+      <p>生産ライン：未設定</p>
+      <p>資源配分：未設定</p>
+      <p class="muted">次の開発段階で実装。</p>
+    </div>
+  </section>
+</div>
+
+<div id="page-log" class="page hidden">
+  <section class="panel">
+    <h2>📜 国家記録</h2>
+    <div id="fullLog" class="log"></div>
+  </section>
+</div>
+
+</main>
+</div>
+
+<footer>
+WORLD STRATEGY 1936 · Historical Grand Strategy Project
+</footer>
+
+<script>
+// ===================================
+// 1. 国家データ
+// ===================================
+
+const countries = {
+  JAP: {
+    name: "日本",
+    capital: "東京",
+    industry: 50,
+    stability: 70,
+    politicalPower: 100,
+    money: 500,
+    player: true
+  },
+  GER: {
+    name: "ドイツ",
+    capital: "ベルリン",
+    industry: 60,
+    stability: 65,
+    politicalPower: 80,
+    money: 600,
+    player: false
+  },
+  ENG: {
+    name: "イギリス",
+    capital: "ロンドン",
+    industry: 85,
+    stability: 80,
+    politicalPower: 90,
+    money: 900,
+    player: false
+  },
+  FRA: {
+    name: "フランス",
+    capital: "パリ",
+    industry: 65,
+    stability: 70,
+    politicalPower: 75,
+    money: 700,
+    player: false
+  },
+  USA: {
+    name: "アメリカ",
+    capital: "ワシントン",
+    industry: 100,
+    stability: 85,
+    politicalPower: 100,
+    money: 1200,
+    player: false
+  },
+  SOV: {
+    name: "ソ連",
+    capital: "モスクワ",
+    industry: 75,
+    stability: 65,
+    politicalPower: 90,
+    money: 700,
+    player: false
+  },
+  CHI: {
+    name: "中国",
+    capital: "南京",
+    industry: 25,
+    stability: 45,
+    politicalPower: 50,
+    money: 250,
+    player: false
+  },
+  ITA: {
+    name: "イタリア",
+    capital: "ローマ",
+    industry: 40,
+    stability: 65,
+    politicalPower: 70,
+    money: 400,
+    player: false
+  }
+};
+
+// ===================================
+// 2. ゲームの基本データ
+// ===================================
+
+let playerCountry = "JAP";
+
+let gameState = {
+  year: 1936,
+  month: 1,
+  day: 1,
+  paused: true,
+  speed: 1,
+  logs: [],
+  selectedPage: "home"
+};
+
+let timer = null;
+
+function getPlayer() {
+  return countries[playerCountry];
+}
+
+// ===================================
+// 3. 国家データの表示
+// ===================================
+
+function updateUI() {
+  const c = getPlayer();
+
+  const values = {
+    industryTop: c.industry,
+    stabilityTop: c.stability + "%",
+    politicalTop: c.politicalPower,
+    moneyTop: c.money,
+    industryCard: c.industry,
+    stabilityCard: c.stability + "%",
+    politicalCard: c.politicalPower,
+    moneyCard: c.money,
+    industryInfo: c.industry,
+    stabilityInfo: c.stability + "%",
+    politicsPower: c.politicalPower,
+    politicsStability: c.stability + "%",
+    economyIndustry: c.industry,
+    economyMoney: c.money
+  };
+
+  for (const [id, value] of Object.entries(values)) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  }
+
+  document.getElementById("dateDisplay").textContent =
+    `${gameState.year}年${gameState.month}月${gameState.day}日`;
+
+  document.getElementById("gameStatus").textContent =
+    gameState.paused ? "停止中" : `${gameState.speed}倍速で進行中`;
+
+  renderLogs();
+}
+
+// ===================================
+// 4. 時間経過
+// ===================================
+
+function advanceDay() {
+  if (!gameState.paused) return;
+
+  nextDay();
+}
+
+function nextDay() {
+  gameState.day++;
+
+  const daysInMonth = new Date(
+    gameState.year,
+    gameState.month,
+    0
+  ).getDate();
+
+  if (gameState.day > daysInMonth) {
+    gameState.day = 1;
+    gameState.month++;
+
+    if (gameState.month > 12) {
+      gameState.month = 1;
+      gameState.year++;
+    }
+
+    addLog("月が変わった。国家の月次収支を更新。");
+
+    const c = getPlayer();
+    c.money += 20;
+    c.politicalPower += 2;
+  }
+
+  updateUI();
+}
+
+function startGame() {
+  gameState.paused = false;
+  runTimer();
+  updateUI();
+}
+
+function pauseGame() {
+  gameState.paused = true;
+  clearInterval(timer);
+  updateUI();
+}
+
+function setSpeed(speed) {
+  gameState.speed = speed;
+
+  if (!gameState.paused) {
+    runTimer();
+  }
+
+  updateUI();
+}
+
+function runTimer() {
+  clearInterval(timer);
+
+  timer = setInterval(() => {
+    if (!gameState.paused) {
+      for (let i = 0; i < gameState.speed; i++) {
+        nextDay();
+      }
+    }
+  }, 1000);
+}
+
+// ===================================
+// 5. 国家の政策
+// ===================================
+
+function policyAction() {
+  const c = getPlayer();
+
+  if (c.politicalPower < 20) {
+    alert("政治力が不足しています。");
+    return;
+  }
+
+  c.politicalPower -= 20;
+  c.stability = Math.min(100, c.stability + 2);
+
+  addLog("国内改革を実施した。");
+  updateUI();
+}
+
+// ===================================
+// 6. 経済
+// ===================================
+
+function buildIndustry() {
+  const c = getPlayer();
+
+  if (c.money < 100) {
+    alert("資金が不足しています。");
+    return;
+  }
+
+  c.money -= 100;
+  c.industry += 1;
+
+  addLog("工業開発計画を実施した。工業力が上昇。");
+  updateUI();
+}
+
+// ===================================
+// 7. 外交
+// ===================================
+
+function diplomacyAction(country) {
+  addLog(`${country}との外交情報を確認した。`);
+  alert(`${country}との外交画面は今後拡張予定です。`);
+  updateUI();
+}
+
+// ===================================
+// 8. 画面切り替え
+// ===================================
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    const page = button.dataset.page;
+    gameState.selectedPage = page;
+
+    document.querySelectorAll(".page").forEach(section => {
+      section.classList.add("hidden");
+    });
+
+    document.getElementById("page-" + page).classList.remove("hidden");
+
+    document.querySelectorAll("[data-page]").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+  });
+});
+
+// ===================================
+// 9. 国家記録
+// ===================================
+
+function addLog(message) {
+  const date =
+    `${gameState.year}年${gameState.month}月${gameState.day}日`;
+
+  gameState.logs.unshift({
+    date: date,
+    message: message
+  });
+
+  if (gameState.logs.length > 100) {
+    gameState.logs.pop();
+  }
+
+  renderLogs();
+}
+
+function renderLogs() {
+  const html = gameState.logs.map(log =>
+    `<div class="log-item"><strong>${log.date}</strong><br>${log.message}</div>`
+  ).join("");
+
+  document.getElementById("recentLog").innerHTML =
+    html || "国家記録はまだありません。";
+
+  document.getElementById("fullLog").innerHTML =
+    html || "国家記録はまだありません。";
+}
+
+// ===================================
+// 10. 研究開発の表示
+// ===================================
+
+const researchItems = [
+  "基礎機械工学",
+  "工業生産技術",
+  "電子工学",
+  "陸軍技術",
+  "海軍技術",
+  "航空技術"
+];
+
+function renderResearch() {
+  const container = document.getElementById("researchList");
+
+  container.innerHTML = researchItems.map(item => `
+    <div class="info-box" style="margin-bottom:9px">
+      <strong>${item}</strong>
+      <p class="muted">研究開始前</p>
+    </div>
+  `).join("");
+}
+
+// ===================================
+// 11. セーブ・ロード
+// ===================================
+
+function saveGame() {
+  const data = {
+    playerCountry,
+    countries,
+    gameState
+  };
+
+  try {
+    localStorage.setItem("worldStrategySave", JSON.stringify(data));
+    alert("ゲームを保存しました。");
+  } catch (error) {
+    alert("保存できませんでした。");
+  }
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem("worldStrategySave");
+
+    if (!raw) {
+      alert("セーブデータがありません。");
+      return;
+    }
+
+    const data = JSON.parse(raw);
+
+    playerCountry = data.playerCountry;
+    Object.assign(countries, data.countries);
+    Object.assign(gameState, data.gameState);
+
+    pauseGame();
+    updateUI();
+    alert("ゲームを読み込みました。");
+  } catch (error) {
+    alert("読み込みに失敗しました。");
+  }
+}
+
+// ===================================
+// 12. 初期化
+// ===================================
+
+function initializeGame() {
+  addLog("1936年1月1日、日本の国家運営が始まった。");
+  renderResearch();
+  updateUI();
+  pauseGame();
+}
+
+initializeGame();
+
+</script>
+</body>
+</html>
