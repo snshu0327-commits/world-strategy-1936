@@ -657,6 +657,447 @@ function renderLogs() {
   document.getElementById("recentLog").innerHTML = html || "国家記録はまだありません。";
   document.getElementById("fullLog").innerHTML = html || "国家記録はまだありません。";
 }
+// ===================================
+// 5. 大日本帝国・空軍専用研究ツリー（全7系統・28機種データ）
+// ===================================
+
+const japaneseAirTree = [
+  { id: "af_1", cat: "艦上戦闘機系統", year: 1936, name: "九六式艦上戦闘機", days: 25, req: null, desc: "日本海軍初の全金属製単葉戦闘機。", weapon: { type: "combat", name: "九六式艦戦隊", attack: 25, speed: 45, cost: 25 } },
+  { id: "af_2", cat: "艦上戦闘機系統", year: 1940, name: "零式艦上戦闘機二一型", days: 45, req: "af_1", desc: "圧倒的な航続距離と格闘性能を誇る主力艦戦。", weapon: { type: "combat", name: "零戦二一型隊", attack: 48, speed: 56, cost: 35 } },
+  { id: "af_3", cat: "艦上戦闘機系統", year: 1942, name: "零式艦上戦闘機五二型", days: 55, req: "af_2", desc: "推力式単排気管により速度と武装を強化した改良型。", weapon: { type: "combat", name: "零戦五二型隊", attack: 60, speed: 60, cost: 40 } },
+  { id: "af_4", cat: "艦上戦闘機系統", year: 1945, name: "艦上戦闘機 烈風", days: 90, req: "af_3", desc: "大馬力エンジンを搭載した次世代艦上戦闘機の決定版。", weapon: { type: "combat", name: "烈風艦戦隊", attack: 88, speed: 72, cost: 55 } },
+
+  { id: "ai_1", cat: "局地迎撃機系統", year: 1942, name: "局地戦闘機 雷電", days: 55, req: "af_2", desc: "太い胴体に大出力エンジンを積んだ重武装迎撃機。", weapon: { type: "combat", name: "雷電迎撃隊", attack: 65, speed: 62, cost: 45 } },
+  { id: "ai_2", cat: "局地迎撃機系統", year: 1944, name: "局地戦闘機 紫電改", days: 75, req: "ai_1", desc: "自動空戦フラップと20mm機銃4門を備えた精鋭迎撃機。", weapon: { type: "combat", name: "紫電改飛行隊", attack: 82, speed: 68, cost: 50 } },
+  { id: "ai_3", cat: "局地迎撃機系統", year: 1945, name: "試製 震電", days: 105, req: "ai_2", desc: "エンテ型（前翼式）を採用した超高速・重火力迎撃機。", weapon: { type: "combat", name: "震電特別隊", attack: 115, speed: 80, cost: 70 } },
+
+  { id: "al_1", cat: "陸軍戦闘機系統", year: 1937, name: "九七式戦闘機", days: 30, req: null, desc: "軽快な運動性を誇る陸軍初の低翼単葉戦闘機。", weapon: { type: "combat", name: "九七戦飛行隊", attack: 28, speed: 48, cost: 25 } },
+  { id: "al_2", cat: "陸軍戦闘機系統", year: 1941, name: "一式戦闘機「隼」", days: 45, req: "al_1", desc: "蝶型空戦フラップを備えた陸軍の主力軽戦闘機。", weapon: { type: "combat", name: "隼飛行戦隊", attack: 50, speed: 58, cost: 35 } },
+  { id: "al_3", cat: "陸軍戦闘機系統", year: 1944, name: "四式戦闘機「疾風」", days: 80, req: "al_2", desc: "大東亜決戦機と呼ばれた高速・重武装の万能戦闘機。", weapon: { type: "combat", name: "疾風飛行戦隊", attack: 85, speed: 74, cost: 50 } },
+
+  { id: "ac_1", cat: "艦上爆撃・艦上攻撃機系統", year: 1936, name: "九六式艦上爆撃機", days: 25, req: null, desc: "空母機動部隊の初期急降下爆撃機。", weapon: { type: "combat", name: "九六式艦爆隊", attack: 30, speed: 36, cost: 25 } },
+  { id: "ac_2", cat: "艦上爆撃・艦上攻撃機系統", year: 1937, name: "九七式艦上攻撃機", days: 30, req: "ac_1", desc: "雷撃と水平爆撃をこなす高性能艦上攻撃機。", weapon: { type: "combat", name: "九七式艦攻隊", attack: 44, speed: 38, cost: 30 } },
+  { id: "ac_3", cat: "艦上爆撃・艦上攻撃機系統", year: 1940, name: "九九式艦上爆撃機", days: 40, req: "ac_2", desc: "高い急降下精度を誇る主力艦上爆撃機。", weapon: { type: "combat", name: "九九式艦爆隊", attack: 58, speed: 43, cost: 35 } },
+  { id: "ac_4", cat: "艦上爆撃・艦上攻撃機系統", year: 1942, name: "艦上爆撃機「彗星」", days: 55, req: "ac_3", desc: "液冷エンジンを搭載した高速艦上爆撃機。", weapon: { type: "combat", name: "彗星艦爆隊", attack: 78, speed: 56, cost: 45 } },
+  { id: "ac_5", cat: "艦上爆撃・艦上攻撃機系統", year: 1943, name: "艦上攻撃機「天山」", days: 60, req: "ac_4", desc: "九七式艦攻の後継となる大型・高速雷撃機。", weapon: { type: "combat", name: "天山艦攻隊", attack: 92, speed: 52, cost: 50 } },
+  { id: "ac_6", cat: "艦上爆撃・艦上攻撃機系統", year: 1945, name: "艦上攻撃機「流星」", days: 85, req: "ac_5", desc: "艦爆と艦攻の任務を1機でこなす万能攻撃機。", weapon: { type: "combat", name: "流星艦攻隊", attack: 118, speed: 62, cost: 65 } },
+
+  { id: "ab_1", cat: "陸上攻撃・重爆撃機系統", year: 1936, name: "九六式陸上攻撃機", days: 30, req: null, desc: "長距離渡洋爆撃を可能にする双発大型攻撃機。", weapon: { type: "combat", name: "九六式陸攻隊", attack: 45, speed: 35, cost: 30 } },
+  { id: "ab_2", cat: "陸上攻撃・重爆撃機系統", year: 1941, name: "一式陸上攻撃機", days: 50, req: "ab_1", desc: "大型魚雷や800kg爆弾を搭載できる主力攻撃機。", weapon: { type: "combat", name: "一式陸攻隊", attack: 75, speed: 42, cost: 45 } },
+  { id: "ab_3", cat: "陸上攻撃・重爆撃機系統", year: 1943, name: "陸上爆撃機「銀河」", days: 70, req: "ab_2", desc: "戦闘機並みの速度と急降下爆撃能力を持つ高速爆撃機。", weapon: { type: "combat", name: "銀河爆撃隊", attack: 105, speed: 55, cost: 60 } },
+  { id: "ab_4", cat: "陸上攻撃・重爆撃機系統", year: 1944, name: "重爆撃機「飛龍」", days: 75, req: "ab_3", desc: "高い運動性と防御力を備えた陸軍の最新鋭重爆撃機。", weapon: { type: "combat", name: "飛龍重爆隊", attack: 125, speed: 54, cost: 70 } },
+  { id: "ab_5", cat: "陸上攻撃・重爆撃機系統", year: 1945, name: "試製 連山", days: 95, req: "ab_4", desc: "4発エンジンと強力な防御火器を備えた大型戦略爆撃機。", weapon: { type: "combat", name: "連山重爆隊", attack: 150, speed: 58, cost: 85 } },
+  { id: "ab_6", cat: "陸上攻撃・重爆撃機系統", year: 1946, name: "超重爆撃機「富嶽」", days: 120, req: "ab_5", desc: "太平洋を横断し敵本土を直接爆撃する6発超重爆撃機。", weapon: { type: "combat", name: "富嶽戦略爆撃隊", attack: 195, speed: 50, cost: 105 } },
+
+  { id: "aj_1", cat: "次世代エンジン・ジェット系統", year: 1943, name: "高出力発動機「誉」開発", days: 60, req: "af_2", desc: "2000馬力級エンジンと次世代推進機関の基礎（工業力 +5）。", bonusIndustry: 5, weapon: null },
+  { id: "aj_2", cat: "次世代エンジン・ジェット系統", year: 1945, name: "特殊攻撃機「橘花」", days: 95, req: "aj_1", desc: "日本初のターボジェット「ネ20」を搭載した高速機。", weapon: { type: "combat", name: "橘花ジェット隊", attack: 95, speed: 88, cost: 75 } },
+  { id: "aj_3", cat: "次世代エンジン・ジェット系統", year: 1946, name: "ジェット戦闘機「火龍」", days: 125, req: "aj_2", desc: "双発ジェットエンジンを搭載した本格ジェット戦闘機。", weapon: { type: "combat", name: "火龍ジェット隊", attack: 130, speed: 95, cost: 90 } },
+  { id: "aj_4", cat: "次世代エンジン・ジェット系統", year: 1946, name: "ロケット戦闘機「秋水」", days: 115, req: "aj_2", desc: "液体ロケット推進で成層圏へ急上昇する超高速迎撃機。", weapon: { type: "combat", name: "秋水ロケット隊", attack: 125, speed: 99, cost: 85 } },
+
+  { id: "ar_1", cat: "偵察・哨戒機系統", year: 1937, name: "九七式司令部偵察機", days: 25, req: null, desc: "編成に組み込むと全航空隊の攻撃力 +5%。", weapon: { type: "recon", name: "九七式司偵隊", attack: 0, speed: 52, cost: 20, buffAtkPct: 5, buffSpeed: 0, buffDesc: "全航空隊 攻撃力 +5%" } },
+  { id: "ar_2", cat: "偵察・哨戒機系統", year: 1941, name: "百式司令部偵察機「新司偵」", days: 45, req: "ar_1", desc: "編成に組み込むと全航空隊の攻撃力 +10%・速度 +3。", weapon: { type: "recon", name: "新司偵飛行隊", attack: 0, speed: 66, cost: 30, buffAtkPct: 10, buffSpeed: 3, buffDesc: "全航空隊 攻撃力 +10% / 速度 +3" } },
+  { id: "ar_3", cat: "偵察・哨戒機系統", year: 1942, name: "二式飛行艇", days: 55, req: "ar_2", desc: "編成に組み込むと全航空隊の攻撃力 +12%（広域洋上哨戒）。", weapon: { type: "recon", name: "二式大艇哨戒隊", attack: 15, speed: 46, cost: 45, buffAtkPct: 12, buffSpeed: 0, buffDesc: "全航空隊 攻撃力 +12%" } },
+  { id: "ar_4", cat: "偵察・哨戒機系統", year: 1944, name: "艦上偵察機「彩雲」", days: 70, req: "ar_2", desc: "「我ニ追イツクグラマン無シ」全航空隊の攻撃力 +18%・速度 +6。", weapon: { type: "recon", name: "彩雲偵察隊", attack: 0, speed: 76, cost: 40, buffAtkPct: 18, buffSpeed: 6, buffDesc: "全航空隊 攻撃力 +18% / 速度 +6" } }
+];
+
+// ===================================
+// 6. 研究枠（3〜5枠）＆先行研究デバフ（Safari対応・ポップアップなし）
+// ===================================
+
+function getResearchState() {
+  if (!gameState.research) {
+    gameState.research = { maxSlots: 3, slots: [], completed: [] };
+  }
+  return gameState.research;
+}
+
+function upgradeResearchSlot() {
+  const st = getResearchState();
+  const c = getPlayer();
+
+  if (st.maxSlots === 3) {
+    if (c.industry < 55 || c.politicalPower < 40 || c.money < 150) {
+      addLog("研究枠拡張の条件不足（必要：工業力 55 / 政治力 40 / 資金 150）。");
+      return;
+    }
+    c.politicalPower -= 40;
+    c.money -= 150;
+    st.maxSlots = 4;
+    addLog("政策「航空技術廠の拡充」を実施！研究枠が 4枠 に増加した。");
+  } else if (st.maxSlots === 4) {
+    if (c.industry < 75 || c.politicalPower < 60 || c.money < 300) {
+      addLog("研究枠拡張の条件不足（必要：工業力 75 / 政治力 60 / 資金 300）。");
+      return;
+    }
+    c.politicalPower -= 60;
+    c.money -= 300;
+    st.maxSlots = 5;
+    addLog("政策「国家科学技術庁の設立」を実施！研究枠が最大の 5枠 に増加した。");
+  }
+  updateUI();
+  renderResearch();
+}
+
+function renderSlotUpgrades() {
+  const container = document.getElementById("slotUpgradeList");
+  if (!container) return;
+  const st = getResearchState();
+  const elSlots = document.getElementById("politicsSlots");
+  if (elSlots) elSlots.textContent = `${st.maxSlots} / 5 枠`;
+
+  if (st.maxSlots === 3) {
+    container.innerHTML = `
+      <div class="info-box" style="border-color: var(--gold);">
+        <strong>🔬 研究枠の拡張：航空技術廠の拡充（3枠 ➔ 4枠）</strong>
+        <p class="muted">全分野共通の研究スロットを1枠増やす。<br>必要条件：工業力 55以上 ／ 消費：政治力 40・資金 150</p>
+        <button class="action gold" onclick="upgradeResearchSlot()">研究枠を4枠に拡張する</button>
+      </div>
+    `;
+  } else if (st.maxSlots === 4) {
+    container.innerHTML = `
+      <div class="info-box" style="border-color: var(--gold);">
+        <strong>🔬 研究枠の拡張：国家科学技術庁の設立（4枠 ➔ 5枠）</strong>
+        <p class="muted">研究体制を最大規模へ拡充する。<br>必要条件：工業力 75以上 ／ 消費：政治力 60・資金 300</p>
+        <button class="action gold" onclick="upgradeResearchSlot()">研究枠を5枠に拡張する</button>
+      </div>
+    `;
+  } else {
+    container.innerHTML = `
+      <div class="info-box">
+        <strong>🔬 研究枠の拡張：完了済み（最大 5 / 5 枠）</strong>
+        <p class="muted">研究枠は最大数まで解放されています。</p>
+      </div>
+    `;
+  }
+}
+
+function getAheadPenaltyInfo(item) {
+  const yearsAhead = Math.max(0, item.year - gameState.year);
+  const multiplier = 1 + yearsAhead;
+  const dailyRate = 1 / multiplier;
+  const speedPct = Math.round(dailyRate * 100);
+  const effectiveDays = Math.ceil(item.days * multiplier);
+  return { yearsAhead, multiplier, dailyRate, speedPct, effectiveDays };
+}
+
+function startResearch(id) {
+  const st = getResearchState();
+  const item = japaneseAirTree.find(r => r.id === id);
+  if (!item || st.completed.includes(id)) return;
+  if (st.slots.some(s => s.id === id)) return;
+  if (st.slots.length >= st.maxSlots) {
+    addLog(`研究枠（${st.maxSlots}枠）がすべて埋まっています。`);
+    return;
+  }
+  if (item.req && !st.completed.includes(item.req)) return;
+
+  st.slots.push({ id: id, progress: 0 });
+  addLog(`【研究開始】「${item.name}」を研究枠にセットした（使用枠：${st.slots.length}/${st.maxSlots}）。`);
+  renderResearch();
+}
+
+function cancelResearch(id) {
+  const st = getResearchState();
+  const item = japaneseAirTree.find(r => r.id === id);
+  st.slots = st.slots.filter(s => s.id !== id);
+  addLog(`「${item ? item.name : ""}」の研究を中止した。`);
+  renderResearch();
+}
+
+function updateResearchProgress() {
+  const st = getResearchState();
+  if (st.slots.length === 0) return;
+
+  const remainingSlots = [];
+  st.slots.forEach(slot => {
+    const item = japaneseAirTree.find(r => r.id === slot.id);
+    if (!item) return;
+
+// ===================================
+// 7. 研究ツリー画面の描画
+// ===================================
+
+function renderResearch() {
+  const container = document.getElementById("researchList");
+  if (!container) return;
+  const st = getResearchState();
+
+  let slotsHtml = `<div class="info-box" style="border-color: var(--gold); margin-bottom: 14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <strong style="color:var(--gold);">🔬 研究スロット稼働状況（使用中：${st.slots.length} / ${st.maxSlots} 枠）</strong>
+      <span class="muted" style="font-size:12px;">※国内政治から最大5枠まで拡張可能</span>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">`;
+
+  for (let i = 0; i < st.maxSlots; i++) {
+    const slot = st.slots[i];
+    if (slot) {
+      const item = japaneseAirTree.find(r => r.id === slot.id);
+      const penalty = getAheadPenaltyInfo(item);
+      const pct = Math.min(100, Math.floor((slot.progress / item.days) * 100));
+      const remDays = Math.ceil((item.days - slot.progress) * penalty.multiplier);
+      slotsHtml += `
+        <div style="background:#14202b; border:1px solid var(--gold); border-radius:4px; padding:8px;">
+          <div style="font-size:11px; color:var(--gold);">研究枠 ${i + 1}：稼働中</div>
+          <strong style="font-size:13px;">${item.name}</strong>
+          <div class="muted" style="font-size:11px;">進捗 ${pct}%（残り約${remDays}日）</div>
+          <div class="progress" style="margin:5px 0;"><span style="width:${pct}%"></span></div>
+          <button class="action secondary" style="padding:3px 7px; font-size:11px;" onclick="cancelResearch('${item.id}')">中止</button>
+        </div>`;
+    } else {
+      slotsHtml += `
+        <div style="background:#14202b; border:1px dashed var(--border); border-radius:4px; padding:8px; display:flex; align-items:center; justify-content:center; min-height:78px;">
+          <span class="muted">研究枠 ${i + 1}：空きスロット</span>
+        </div>`;
+    }
+  }
+  slotsHtml += `</div></div>`;
+
+  const categories = [
+    "艦上戦闘機系統", "局地迎撃機系統", "陸軍戦闘機系統",
+    "艦上爆撃・艦上攻撃機系統", "陸上攻撃・重爆撃機系統",
+    "次世代エンジン・ジェット系統", "偵察・哨戒機系統"
+  ];
+
+  const treeHtml = categories.map(cat => {
+    const items = japaneseAirTree.filter(t => t.category === cat);
+    const cardsHtml = items.map(item => {
+      const isDone = st.completed.includes(item.id);
+      const isActive = st.slots.some(s => s.id === item.id);
+      const isUnlocked = !item.req || st.completed.includes(item.req);
+      const penalty = getAheadPenaltyInfo(item);
+
+      let statusText = "", actionHtml = "", penaltyBadge = "";
+      if (!isDone && penalty.yearsAhead > 0) {
+        penaltyBadge = `<div style="font-size:11px; color:#f08a5d; margin-top:3px;">⚠️ ${penalty.yearsAhead}年先行デバフ（速度 ${penalty.speedPct}% / 約${penalty.effectiveDays}日）</div>`;
+      }
+
+      if (isDone) {
+        statusText = `<span style="color:#6fd18b;">✔ 開発完了</span>`;
+      } else if (isActive) {
+        statusText = `<span style="color:var(--gold);">⏳ 研究枠で開発中</span>`;
+      } else if (isUnlocked) {
+        const btnLabel = penalty.yearsAhead > 0 ? `先行開発開始（約${penalty.effectiveDays}日）` : `開発開始（${item.days}日）`;
+        actionHtml = `<button class="action" style="margin-top:8px" onclick="startResearch('${item.id}')">${btnLabel}</button>`;
+      } else {
+        const reqItem = japaneseAirTree.find(r => r.id === item.req);
+        statusText = `<span class="muted">🔒 前提：「${reqItem ? reqItem.name : ""}」</span>`;
+      }
+
+      let specHtml = "";
+      if (!item.weapon) {
+        specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">効果：工業力 +${item.bonusIndustry} / ジェット機開発解放</div>`;
+      } else if (item.weapon.type === "recon") {
+        specHtml = `<div style="font-size:12px; color:#6fd18b; margin-top:4px;">偵察機バフ：${item.weapon.name}（編成時：${item.weapon.buffDesc} / 速度 ${item.weapon.speed}）</div>`;
+      } else {
+        specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">解放機体：${item.weapon.name}（⚔️攻撃力 ${item.weapon.attack} / 💨速度 ${item.weapon.speed} / コスト ${item.weapon.cost}）</div>`;
+      }
+
+      return `
+        <div class="info-box" style="margin-bottom:8px; ${!isUnlocked && !isDone ? 'opacity:0.58;' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <div>
+              <span style="background:#354756; color:var(--gold); padding:2px 6px; border-radius:3px; font-size:11px; margin-right:6px;">${item.year}年</span>
+              <strong>${item.name}</strong>
+            </div>
+            <div>${statusText}</div>
+          </div>
+          ${penaltyBadge}
+          <p class="muted" style="margin:4px 0; font-size:12px;">${item.desc}</p>
+          ${specHtml}
+          ${actionHtml}
+        </div>`;
+    }).join("");
+
+    return `<h3 style="color:var(--gold); margin:18px 0 8px;">✈️ ${cat}</h3>${cardsHtml}`;
+  }).join("");
+
+  container.innerHTML = slotsHtml + treeHtml;
+}
+
+// ===================================
+// 8. 生産ラインの処理
+// ===================================
+
+function getWeaponCatalog() {
+  const baseWeapons = [{ id: "w_init", type: "combat", name: "九五式艦上戦闘機隊（初期装備）", reqTech: null, attack: 14, speed: 32, cost: 20 }];
+  const techWeapons = japaneseAirTree.filter(t => t.weapon !== null).map(t => ({
+    id: "w_" + t.id, type: t.weapon.type, name: t.weapon.name, reqTech: t.id,
+    attack: t.weapon.attack || 0, speed: t.weapon.speed, cost: t.weapon.cost,
+    buffAtkPct: t.weapon.buffAtkPct || 0, buffSpeed: t.weapon.buffSpeed || 0, buffDesc: t.weapon.buffDesc || ""
+  }));
+  return [...baseWeapons, ...techWeapons];
+}
+
+function getProductionState() {
+  if (!gameState.production) {
+    gameState.production = { activeWeaponId: null, progress: 0, stockpile: { w_init: 2 }, assignedReconId: null };
+  }
+  return gameState.production;
+}
+
+function selectProductionWeapon(weaponId) {
+  const prod = getProductionState();
+  const weapon = getWeaponCatalog().find(w => w.id === weaponId);
+  if (!weapon) return;
+  if (weapon.reqTech && !getResearchState().completed.includes(weapon.reqTech)) return;
+
+  prod.activeWeaponId = weaponId;
+  prod.progress = 0;
+  addLog(`生産ラインを「${weapon.name}」に設定した。`);
+  renderProduction();
+}
+
+function assignReconUnit(weaponId) {
+  const prod = getProductionState();
+  if (weaponId && (prod.stockpile[weaponId] || 0) <= 0) return;
+  prod.assignedReconId = weaponId || null;
+  const recon = getWeaponCatalog().find(w => w.id === weaponId);
+  addLog(recon ? `空軍編成の偵察支援に「${recon.name}」を組み込んだ（${recon.buffDesc}）。` : "空軍編成から偵察機を外した。");
+  renderMilitary();
+}
+
+function updateProductionProgress() {
+  const prod = getProductionState();
+  if (!prod.activeWeaponId) return;
+  const weapon = getWeaponCatalog().find(w => w.id === prod.activeWeaponId);
+  if (!weapon) return;
+
+  const c = getPlayer();
+  prod.progress += 1 + (c.industry / 50);
+
+  if (prod.progress >= weapon.cost) {
+    prod.progress -= weapon.cost;
+    prod.stockpile[weapon.id] = (prod.stockpile[weapon.id] || 0) + 1;
+    addLog(`【配備完了】「${weapon.name}」1隊が実戦配備された！`);
+    if (weapon.type === "recon" && !prod.assignedReconId) {
+      prod.assignedReconId = weapon.id;
+      addLog(`「${weapon.name}」が自動的に空軍編成の偵察支援に配属された！`);
+    }
+  }
+}
+// ===================================
+// 9〜11. 生産・軍事画面の描画 ＋ セーブ＆ロード
+// ===================================
+
+function renderProduction() {
+  const statusEl = document.getElementById("productionStatus");
+  const catalogEl = document.getElementById("productionCatalog");
+  if (!statusEl || !catalogEl) return;
+
+  const prod = getProductionState();
+  const researchState = getResearchState();
+  const catalog = getWeaponCatalog();
+  const c = getPlayer();
+  const speedRate = (1 + c.industry / 50).toFixed(1);
+
+  if (prod.activeWeaponId) {
+    const activeW = catalog.find(w => w.id === prod.activeWeaponId);
+    const pct = Math.min(100, Math.floor((prod.progress / activeW.cost) * 100));
+    statusEl.innerHTML = `<div class="info-box" style="border-color: var(--gold);">
+      <h3>稼働中の生産ライン：${activeW.name}</h3>
+      <p class="muted">生産速度：${speedRate} / 日（工業力 ${c.industry}）｜ 進捗：${Math.floor(prod.progress)} / ${activeW.cost}（${pct}%）</p>
+      <div class="progress"><span style="width:${pct}%"></span></div>
+    </div>`;
+  } else {
+    statusEl.innerHTML = `<div class="info-box"><p class="muted">生産ラインは停止中です。開発した航空機を選択して製造を開始してください。</p></div>`;
+  }
+
+  catalogEl.innerHTML = catalog.map(w => {
+    const isUnlocked = !w.reqTech || researchState.completed.includes(w.reqTech);
+    const isProducing = prod.activeWeaponId === w.id;
+    const owned = prod.stockpile[w.id] || 0;
+    const actionBtn = !isUnlocked ? `<span class="muted" style="font-size:12px;">🔒 未開発</span>`
+      : isProducing ? `<span style="color:var(--gold); font-weight:bold;">⚙️ 生産中</span>`
+      : `<button class="action" onclick="selectProductionWeapon('${w.id}')">生産ラインに設定</button>`;
+    const specLine = w.type === "recon"
+      ? `🛰️ 編成バフ：<strong>${w.buffDesc}</strong> ｜ 💨 速度：<strong>${w.speed}</strong> ｜ 🏭 コスト：${w.cost}`
+      : `⚔️ 攻撃力：<strong>${w.attack}</strong> ｜ 💨 速度：<strong>${w.speed}</strong> ｜ 🏭 コスト：${w.cost}`;
+
+    return `<div class="info-box" style="margin-bottom:8px; ${!isUnlocked ? 'opacity:0.52;' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div><strong>${w.name}</strong> <span class="muted">（配備数：${owned}隊）</span>
+          <div style="font-size:12px; margin-top:4px; color:${w.type === 'recon' ? '#6fd18b' : '#8ec5fc'};">${specLine}</div>
+        </div>
+        <div>${actionBtn}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderMilitary() {
+  const prod = getProductionState();
+  const catalog = getWeaponCatalog();
+  let airCount = 0, baseAttack = 0, totalSpeed = 0, rowsHtml = "";
+
+  const activeRecon = prod.assignedReconId ? catalog.find(w => w.id === prod.assignedReconId) : null;
+  const buffAtkPct = activeRecon ? activeRecon.buffAtkPct : 0;
+  const buffSpeed = activeRecon ? activeRecon.buffSpeed : 0;
+
+  catalog.forEach(w => {
+    const count = prod.stockpile[w.id] || 0;
+    if (count > 0) {
+      airCount += count;
+      baseAttack += w.attack * count;
+      totalSpeed += w.speed * count;
+      rowsHtml += `<tr>
+        <td>${w.name} ${w.type === "recon" ? '<span style="color:#6fd18b; font-size:11px;">[偵察支援]</span>' : ''}</td>
+        <td>${count} 隊</td>
+        <td>${w.type === "recon" ? w.buffDesc : `${w.attack}（計 ${w.attack * count}）`}</td>
+        <td>${w.speed}</td>
+      </tr>`;
+    }
+  });
+
+  const finalAttack = Math.round(baseAttack * (1 + buffAtkPct / 100));
+  const avgSpeed = airCount > 0 ? Math.round(totalSpeed / airCount) + buffSpeed : 0;
+
+  const elAir = document.getElementById("milAirCount");
+  if (elAir) {
+    elAir.textContent = `${airCount} 隊`;
+    document.getElementById("milTotalAttack").textContent = buffAtkPct > 0 ? `${finalAttack} (+${buffAtkPct}%)` : `${finalAttack}`;
+    document.getElementById("milAvgSpeed").textContent = buffSpeed > 0 ? `${avgSpeed} (+${buffSpeed})` : `${avgSpeed}`;
+
+    const ownedRecons = catalog.filter(w => w.type === "recon" && (prod.stockpile[w.id] || 0) > 0);
+    let reconSelectHtml = `<div class="info-box" style="border-color: #4a895b;"><h3 style="color:#6fd18b;">🛰️ 空軍編成：偵察・哨戒支援枠</h3>`;
+    if (ownedRecons.length === 0) {
+      reconSelectHtml += `<p class="muted">保有している偵察機がありません。「偵察・哨戒機系統」を研究し生産すると、空軍全体にバフを付与できます。</p>`;
+    } else {
+      reconSelectHtml += `<p class="muted">編成に組み込む偵察機を選択（現在適用中：<strong>${activeRecon ? activeRecon.name + " / " + activeRecon.buffDesc : "なし"}</strong>）</p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+          ${ownedRecons.map(r => `<button class="action ${prod.assignedReconId === r.id ? 'gold' : 'secondary'}" onclick="assignReconUnit('${r.id}')">${prod.assignedReconId === r.id ? '✔ 編成中：' : ''}${r.name}（${r.buffDesc}）</button>`).join("")}
+        </div>`;
+    }
+    reconSelectHtml += `</div>`;
+
+    document.getElementById("reconBuffPanel").innerHTML = reconSelectHtml;
+    document.getElementById("militaryRoster").innerHTML = `<div class="info-box"><h3>配備済み航空隊一覧</h3>
+      <table><tr><th>航空隊・機種名</th><th>配備数</th><th>攻撃力 / 支援効果</th><th>速度</th></tr>
+      ${rowsHtml || '<tr><td colspan="4" class="muted">配備されている航空隊がありません。</td></tr>'}</table></div>`;
+  }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem("worldStrategySave", JSON.stringify({ playerCountry, countries, gameState }));
+    addLog("ゲームを保存しました。");
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem("worldStrategySave");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    playerCountry = data.playerCountry;
+    Object.assign(countries, data.countries);
+    Object.assign(gameState, data.gameState);
+    pauseGame();
+    renderResearch();
+    updateUI();
+    addLog("セーブデータを読み込みました。");
+  } catch (e) {}
+}
 
   
 // ===================================
