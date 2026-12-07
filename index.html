@@ -880,7 +880,7 @@ function renderResearch() {
   ];
 
   const treeHtml = categories.map(cat => {
-    const items = japaneseAirTree.filter(t => t.category === cat);
+    const items = japaneseAirTree.filter(t => t.cat === cat);
     const cardsHtml = items.map(item => {
       const isDone = st.completed.includes(item.id);
       const isActive = st.slots.some(s => s.id === item.id);
