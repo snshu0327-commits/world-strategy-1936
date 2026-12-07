@@ -391,92 +391,6 @@ footer {
   </section>
 </div>
 
-  <div id="page-diplomacy" class="page hidden">
-  <section class="panel">
-    <h2>🤝 外交</h2>
-    <p>各国との関係を管理する。</p>
-    <table>
-      <tr><th>国家</th><th>関係</th><th>操作</th></tr>
-      <tr><td>🇩🇪 ドイツ</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('ドイツ')">関係を確認</button></td></tr>
-      <tr><td>🇬🇧 イギリス</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('イギリス')">関係を確認</button></td></tr>
-      <tr><td>🇺🇸 アメリカ</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('アメリカ')">関係を確認</button></td></tr>
-      <tr><td>🇷🇺 ソ連</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('ソ連')">関係を確認</button></td></tr>
-      <tr><td>🇨🇳 中国</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('中国')">関係を確認</button></td></tr>
-    </table>
-  </section>
-</div>
-
-<div id="page-military" class="page hidden">
-  <section class="panel">
-    <h2>🎖️ 軍事概要・空軍編成</h2>
-    <div class="cards">
-      <div class="stat"><small>配備航空隊数</small><strong id="milAirCount">0 隊</strong></div>
-      <div class="stat"><small>空軍 総攻撃力（バフ込）</small><strong id="milTotalAttack">0</strong></div>
-      <div class="stat"><small>航空隊 平均速度</small><strong id="milAvgSpeed">0</strong></div>
-    </div>
-    <div id="reconBuffPanel" style="margin-top:14px"></div>
-    <div id="militaryRoster" style="margin-top:14px"></div>
-  </section>
-</div>
-
-<div id="page-production" class="page hidden">
-  <section class="panel">
-    <h2>⚙️ 生産管理</h2>
-    <p class="muted">研究で解放した航空機を選択して生産する。工業力が高いほど生産速度が上昇する。</p>
-    <div id="productionStatus"></div>
-    <h3 style="margin-top:16px">生産可能な航空機一覧</h3>
-    <div id="productionCatalog"></div>
-  </section>
-</div>
-
-<div id="page-log" class="page hidden">
-  <section class="panel">
-    <h2>📜 国家記録</h2>
-    <div id="fullLog" class="log"></div>
-  </section>
-</div>
-
-</main>
-</div>
-
-<footer>
-WORLD STRATEGY 1936 · Historical Grand Strategy Project
-</footer>
-
-<script>
-// ===================================
-// 1. 国家データ（日本専用プレイ）
-// ===================================
-
-const countries = {
-  JAP: { name: "日本", capital: "東京", industry: 50, stability: 70, politicalPower: 100, money: 500, player: true },
-  GER: { name: "ドイツ", capital: "ベルリン", industry: 60, stability: 65, politicalPower: 80, money: 600, player: false },
-  ENG: { name: "イギリス", capital: "ロンドン", industry: 85, stability: 80, politicalPower: 90, money: 900, player: false },
-  FRA: { name: "フランス", capital: "パリ", industry: 65, stability: 70, politicalPower: 75, money: 700, player: false },
-  USA: { name: "アメリカ", capital: "ワシントン", industry: 100, stability: 85, politicalPower: 100, money: 1200, player: false },
-  SOV: { name: "ソ連", capital: "モスクワ", industry: 75, stability: 65, politicalPower: 90, money: 700, player: false },
-  CHI: { name: "中国", capital: "南京", industry: 25, stability: 45, politicalPower: 50, money: 250, player: false },
-  ITA: { name: "イタリア", capital: "ローマ", industry: 40, stability: 65, politicalPower: 70, money: 400, player: false }
-};
-
-let playerCountry = "JAP";
-
-let gameState = {
-  year: 1936,
-  month: 1,
-  day: 1,
-  paused: true,
-  speed: 1,
-  logs: [],
-  selectedPage: "home"
-};
-
-let timer = null;
-
-function getPlayer() {
-  return countries[playerCountry];
-}
-
 <div id="page-diplomacy" class="page hidden">
   <section class="panel">
     <h2>🤝 外交</h2>
@@ -563,8 +477,188 @@ function getPlayer() {
   return countries[playerCountry];
 }
 
+// ===================================
+// 2. 国家データの表示・UI連動
+// ===================================
+
+function updateUI() {
+  const c = getPlayer();
+
+  const values = {
+    industryTop: c.industry,
+    stabilityTop: c.stability + "%",
+    politicalTop: c.politicalPower,
+    moneyTop: c.money,
+    industryCard: c.industry,
+    stabilityCard: c.stability + "%",
+    politicalCard: c.politicalPower,
+    moneyCard: c.money,
+    industryInfo: c.industry,
+    stabilityInfo: c.stability + "%",
+    politicsPower: c.politicalPower,
+    politicsStability: c.stability + "%",
+    economyIndustry: c.industry,
+    economyMoney: c.money
+  };
+
+  for (const [id, value] of Object.entries(values)) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  }
+
+  const indBar = document.getElementById("industryBar");
+  if (indBar) indBar.style.width = Math.min(100, c.industry) + "%";
+  const stabBar = document.getElementById("stabilityBar");
+  if (stabBar) stabBar.style.width = Math.min(100, c.stability) + "%";
+
+  document.getElementById("dateDisplay").textContent =
+    `${gameState.year}年${gameState.month}月${gameState.day}日`;
+
+  document.getElementById("gameStatus").textContent =
+    gameState.paused ? "停止中" : `${gameState.speed}倍速で進行中`;
+
+  renderLogs();
+  if (typeof renderSlotUpgrades === "function") renderSlotUpgrades();
+  if (typeof renderProduction === "function") renderProduction();
+  if (typeof renderMilitary === "function") renderMilitary();
+}
 
 // ===================================
+// 3. 時間経過
+// ===================================
+
+function advanceDay() {
+  if (!gameState.paused) return;
+  nextDay();
+}
+
+function nextDay() {
+  gameState.day++;
+
+  const daysInMonth = new Date(gameState.year, gameState.month, 0).getDate();
+
+  if (gameState.day > daysInMonth) {
+    gameState.day = 1;
+    gameState.month++;
+
+    if (gameState.month > 12) {
+      gameState.month = 1;
+      gameState.year++;
+      addLog(`${gameState.year}年を迎えた。先行研究デバフが緩和された。`);
+    }
+
+    addLog("月が変わった。国家の月次収支を更新。");
+
+    const c = getPlayer();
+    c.money += 20;
+    c.politicalPower += 2;
+  }
+
+  if (typeof updateResearchProgress === "function") updateResearchProgress();
+  if (typeof updateProductionProgress === "function") updateProductionProgress();
+  updateUI();
+}
+
+function startGame() {
+  gameState.paused = false;
+  runTimer();
+  updateUI();
+}
+
+function pauseGame() {
+  gameState.paused = true;
+  clearInterval(timer);
+  updateUI();
+}
+
+function setSpeed(speed) {
+  gameState.speed = speed;
+  if (!gameState.paused) runTimer();
+  updateUI();
+}
+
+function runTimer() {
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (!gameState.paused) {
+      for (let i = 0; i < gameState.speed; i++) {
+        nextDay();
+      }
+    }
+  }, 1000);
+}
+
+// ===================================
+// 4. 政策・経済・外交・画面切り替え・記録
+// ===================================
+
+function policyAction() {
+  const c = getPlayer();
+  if (c.politicalPower < 20) {
+    alert("政治力が不足しています。");
+    return;
+  }
+  c.politicalPower -= 20;
+  c.stability = Math.min(100, c.stability + 2);
+  addLog("国内改革を実施した。");
+  updateUI();
+}
+
+function buildIndustry() {
+  const c = getPlayer();
+  if (c.money < 100) {
+    alert("資金が不足しています。");
+    return;
+  }
+  c.money -= 100;
+  c.industry += 1;
+  addLog("工業開発計画を実施した。工業力が上昇。");
+  updateUI();
+}
+
+function diplomacyAction(country) {
+  addLog(`${country}との外交情報を確認した。`);
+  alert(`${country}との外交画面は今後拡張予定です。`);
+  updateUI();
+}
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    const page = button.dataset.page;
+    gameState.selectedPage = page;
+
+    document.querySelectorAll(".page").forEach(section => {
+      section.classList.add("hidden");
+    });
+
+    document.getElementById("page-" + page).classList.remove("hidden");
+
+    document.querySelectorAll("[data-page]").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+    updateUI();
+  });
+});
+
+function addLog(message) {
+  const date = `${gameState.year}年${gameState.month}月${gameState.day}日`;
+  gameState.logs.unshift({ date: date, message: message });
+  if (gameState.logs.length > 100) gameState.logs.pop();
+  renderLogs();
+}
+
+function renderLogs() {
+  const html = gameState.logs.map(log =>
+    `<div class="log-item"><strong>${log.date}</strong><br>${log.message}</div>`
+  ).join("");
+
+  document.getElementById("recentLog").innerHTML = html || "国家記録はまだありません。";
+  document.getElementById("fullLog").innerHTML = html || "国家記録はまだありません。";
+}
+
+  // ===================================
 // 5. 大日本帝国・空軍専用研究ツリー（全7系統・28機種データ）
 // ===================================
 
@@ -1053,6 +1147,7 @@ function renderProduction() {
   }).join("");
 }
 
+
 // ===================================
 // 10. 軍事概要画面の描画（偵察機バフ適用）
 // ===================================
@@ -1168,7 +1263,8 @@ function loadGame() {
   }
 }
 
-  // ===================================
+  
+// ===================================
 // 12. 1936年世界地図システム（IMG_2970.jpeg 対応）
 // ===================================
 
