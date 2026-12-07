@@ -913,8 +913,7 @@ function renderResearch() {
         specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">解放機体：${item.weapon.name}（⚔️攻撃力 ${item.weapon.attack} / 💨速度 ${item.weapon.speed} / コスト ${item.weapon.cost}）</div>`;
       }
 
-      return `
-        <div class="info-box" style="margin-bottom:8px; ${!isUnlocked && !isDone ? 'opacity:0.58;' : ''}">
+      return ` <div class="info-box" style="margin-bottom:8px; ${!isUnlocked && !isDone ? 'opacity:0.58;' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <div>
               <span style="background:#354756; color:var(--gold); padding:2px 6px; border-radius:3px; font-size:11px; margin-right:6px;">${item.year}年</span>
