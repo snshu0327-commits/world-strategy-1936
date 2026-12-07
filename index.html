@@ -791,7 +791,6 @@ function getAheadPenaltyInfo(item) {
   const effectiveDays = Math.ceil(item.days * multiplier);
   return { yearsAhead, multiplier, dailyRate, speedPct, effectiveDays };
 }
-
 function startResearch(id) {
   const st = getResearchState();
   const item = japaneseAirTree.find(r => r.id === id);
@@ -826,6 +825,7 @@ function startResearch(id) {
   addLog(`【研究開始】「${item.name}」を研究枠にセットした（使用枠：${st.slots.length}/${st.maxSlots}）。`);
   renderResearch();
 }
+
 
 function cancelResearch(id) {
   const st = getResearchState();
