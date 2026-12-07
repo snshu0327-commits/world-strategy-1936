@@ -813,6 +813,26 @@ function updateResearchProgress() {
     const item = japaneseAirTree.find(r => r.id === slot.id);
     if (!item) return;
 
+    const penalty = getAheadPenaltyInfo(item);
+    slot.progress += penalty.dailyRate;
+
+    if (slot.progress >= item.days) {
+      st.completed.push(item.id);
+      if (item.bonusIndustry) getPlayer().industry += item.bonusIndustry;
+      const msg = item.weapon
+        ? `【開発完了】「${item.name}」が完成！「${item.weapon.name}」が生産可能になった。`
+        : `【研究完了】「${item.name}」が完了した（工業力 +${item.bonusIndustry}）。`;
+      addLog(msg);
+    } else {
+      remainingSlots.push(slot);
+    }
+  });
+
+  st.slots = remainingSlots;
+  if (gameState.selectedPage === "research") renderResearch();
+}
+
+
 // ===================================
 // 7. 研究ツリー画面の描画
 // ===================================
