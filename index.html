@@ -824,11 +824,11 @@ function loadGame() {
   }
 }
 
+
 // ==========================================
-// 11.5 1936年世界地図・外交システム
+// 11.5 1936年世界地図・外交システム（画像ベース版）
 // ==========================================
 
-// ゲーム内の国コード
 const world1936CountryNames = {
   JAP: "大日本帝国",
   GER: "ドイツ国",
@@ -840,593 +840,219 @@ const world1936CountryNames = {
   ITA: "イタリア王国"
 };
 
-// HOI4風の国別カラー
-const world1936CountryColors = {
-  JAP: "#eee9d9",
-  GER: "#858585",
-  ENG: "#bd3b35",
-  FRA: "#4169a8",
-  USA: "#53799d",
-  SOV: "#a52d32",
-  CHI: "#d0a83d",
-  ITA: "#4a895b"
+// 画像上の各国の座標（%指定：x=左からの割合, y=上からの割合）
+const world1936CountryPins = {
+  JAP: { x: 85.5, y: 39.5 },
+  GER: { x: 51.5, y: 27.5 },
+  ENG: { x: 47.0, y: 26.5 },
+  FRA: { x: 48.5, y: 31.0 },
+  USA: { x: 21.0, y: 35.0 },
+  SOV: { x: 67.0, y: 22.0 },
+  CHI: { x: 77.5, y: 41.5 },
+  ITA: { x: 51.8, y: 34.5 }
 };
 
-// 地図データ内の国コードをゲーム内コードに変換
-const world1936CodeAliases = {
-  JPN: "JAP",
-  DEU: "GER",
-  GBR: "ENG",
-  RUS: "SOV",
-  CHN: "CHI"
-};
-
-// 地図の表示モード
 let world1936MapMode = "country";
-
-// 陣営データ
 let world1936Factions = {};
-
-// 外交関係データ
 let world1936Relations = {};
-
-// 傀儡国データ
 let world1936Puppets = {};
-
-// 選択中の国
 let world1936SelectedCountry = null;
 
-// 読み込み済み地図データ
-let world1936GeoJSON = null;
-
-// ==========================================
-// 国コードを取得
-// ==========================================
-
-function getWorld1936Code(feature) {
-  const p = feature.properties || {};
-
-  const rawCode =
-    p.game_code ||
-    p.iso_a3 ||
-    p.ISO_A3 ||
-    p.ADM0_A3 ||
-    "";
-
-  return world1936CodeAliases[rawCode] || rawCode;
-}
-
-// ==========================================
-// 国名を取得
-// ==========================================
-
-function getWorld1936Name(feature) {
-  const p = feature.properties || {};
-  const code = getWorld1936Code(feature);
-
-  return (
-    p.name_ja ||
-    p.NAME_JA ||
-    world1936CountryNames[code] ||
-    p.name ||
-    p.NAME ||
-    "名称不明"
-  );
-}
-
-// ==========================================
-// 国の所属陣営を取得
-// ==========================================
-
 function getWorld1936Faction(code) {
-  for (const [factionName, faction] of
-    Object.entries(world1936Factions)) {
-
-    if (faction.members.includes(code)) {
-      return factionName;
-    }
+  for (const [factionName, faction] of Object.entries(world1936Factions)) {
+    if (faction.members.includes(code)) return factionName;
   }
-
   return null;
 }
 
-// ==========================================
-// 地図の色を取得
-// ==========================================
-
-function getWorld1936Color(feature) {
-  const code = getWorld1936Code(feature);
-  const p = feature.properties || {};
-
-  // 勢力圏マップ
-  if (world1936MapMode === "faction") {
-    const factionName = getWorld1936Faction(code);
-
-    if (!factionName) return "#777777";
-
-    const faction = world1936Factions[factionName];
-
-    return faction.color || "#777777";
-  }
-
-  // 外交関係マップ
-  if (world1936MapMode === "diplomacy") {
-    const relation =
-      world1936Relations[playerCountry]?.[code] || "neutral";
-
-    const relationColors = {
-      allied: "#2864b4",
-      friendly: "#31915b",
-      neutral: "#888888",
-      hostile: "#bd3939"
-    };
-
-    return relationColors[relation] || "#888888";
-  }
-
-  // 通常の国別マップ
-  return (
-    p.hoi4_color ||
-    world1936CountryColors[code] ||
-    "#999999"
-  );
-}
-
-// ==========================================
-// 陣営を結成
-// ==========================================
-
-function createWorld1936Faction(name, leader, color) {
-  if (!name || world1936Factions[name]) {
-    return false;
-  }
-
-  world1936Factions[name] = {
-    name: name,
-    leader: leader,
-    color: color || "#777777",
-    members: [leader]
-  };
-
-  addLog(name + "が結成された。");
-  renderWorld1936Map();
-  return true;
-}
-
-// ==========================================
-// 陣営に加盟
-// ==========================================
-
-function joinWorld1936Faction(code, factionName) {
-  const faction = world1936Factions[factionName];
-
-  if (!faction || faction.members.includes(code)) {
-    return false;
-  }
-
-  leaveWorld1936Faction(code);
-
-  faction.members.push(code);
-
-  addLog(
-    world1936CountryNames[code] +
-    "が" + factionName + "に加盟した。"
-  );
-
-  renderWorld1936Map();
-  return true;
-}
-
-// ==========================================
-// 陣営から脱退
-// ==========================================
-
-function leaveWorld1936Faction(code) {
-  const oldFactionName = getWorld1936Faction(code);
-
-  if (!oldFactionName) return false;
-
-  const faction = world1936Factions[oldFactionName];
-
-  faction.members = faction.members.filter(
-    member => member !== code
-  );
-
-  if (faction.leader === code && faction.members.length > 0) {
-    faction.leader = faction.members[0];
-  }
-
-  if (faction.members.length === 0) {
-    delete world1936Factions[oldFactionName];
-  }
-
-  renderWorld1936Map();
-  return true;
-}
-
-// ==========================================
-// 外交関係を変更
-// ==========================================
-
-function setWorld1936Relation(codeA, codeB, relation) {
-  const allowedRelations = [
-    "allied",
-    "friendly",
-    "neutral",
-    "hostile"
-  ];
-
-  if (!allowedRelations.includes(relation)) {
-    return false;
-  }
-
-  if (!world1936Relations[codeA]) {
-    world1936Relations[codeA] = {};
-  }
-
-  if (!world1936Relations[codeB]) {
-    world1936Relations[codeB] = {};
-  }
-
-  world1936Relations[codeA][codeB] = relation;
-  world1936Relations[codeB][codeA] = relation;
-
-  renderWorld1936Map();
-  return true;
-}
-
-// ==========================================
-// 傀儡国を設定
-// ==========================================
-
-function setWorld1936Puppet(country, overlord) {
-  if (country === overlord) return false;
-
-  world1936Puppets[country] = {
-    overlord: overlord,
-    independence: 0
-  };
-
-  addLog(
-    world1936CountryNames[country] +
-    "が" + world1936CountryNames[overlord] +
-    "の傀儡国になった。"
-  );
-
-  return true;
-}
-
-// ==========================================
-// 傀儡国の独立度を変更
-// ==========================================
-
-function setWorld1936Independence(country, value) {
-  const puppet = world1936Puppets[country];
-
-  if (!puppet) return false;
-
-  puppet.independence = Math.max(
-    0,
-    Math.min(100, Number(value))
-  );
-
-  if (puppet.independence >= 100) {
-    delete world1936Puppets[country];
-
-    addLog(
-      world1936CountryNames[country] + "が独立した。"
-    );
-  }
-
-  return true;
-}
-
-// ==========================================
-// 地図のデザイン
-// ==========================================
-
 const world1936Style = document.createElement("style");
-
 world1936Style.textContent = `
 #world-map {
   width: 100%;
-  min-height: 430px;
-  background: #b9d9e8;
+  background: #2f4858;
   border-radius: 7px;
   overflow: hidden;
+  border: 1px solid var(--border);
 }
-
-.world1936-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0;
-}
-
-.world1936-controls button {
-  background: #354756;
-  color: white;
-  border: 1px solid #718596;
-  border-radius: 4px;
-  padding: 9px;
-}
-
-.world1936-controls button.active {
-  background: #725a2d;
-  border-color: #d3aa59;
-}
-
-.world1936-svg {
+.map-viewport {
+  position: relative;
   width: 100%;
-  height: auto;
+  overflow: hidden;
+  cursor: grab;
+  background: #2f4858;
+}
+.map-viewport:active { cursor: grabbing; }
+.map-canvas {
+  position: relative;
+  width: 100%;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease-out;
+}
+.map-canvas img {
+  width: 100%;
   display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 }
-
-.world1936-country {
-  stroke: #25313a;
-  stroke-width: 0.65px;
-  cursor: pointer;
-}
-
-.world1936-country:hover {
-  stroke: #f5c65b;
-  stroke-width: 1.8px;
-}
-
-.world1936-label {
-  fill: #111;
-  font-size: 10px;
+.country-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: rgba(24, 38, 50, 0.88);
+  color: #fff;
+  border: 1.5px solid var(--gold);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
   font-weight: bold;
-  text-anchor: middle;
-  pointer-events: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  transition: transform 0.15s, background 0.15s;
 }
-
+.country-pin:hover, .country-pin.selected {
+  background: var(--gold);
+  color: #101820;
+  transform: translate(-50%, -50%) scale(1.15);
+  z-index: 10;
+}
+.map-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #182632;
+  border-bottom: 1px solid var(--border);
+}
 #world1936-info {
   background: #192632;
   color: #e5edf4;
   padding: 12px;
   margin-top: 10px;
   border-radius: 5px;
+  border: 1px solid var(--border);
   line-height: 1.8;
+  white-space: pre-line;
 }
 `;
-
 document.head.appendChild(world1936Style);
 
-// ==========================================
-// D3の読み込み
-// ==========================================
+let mapScale = 1;
+let mapX = 0;
+let mapY = 0;
 
-function loadWorld1936D3() {
-  return new Promise((resolve, reject) => {
-    if (window.d3) {
-      resolve();
-      return;
-    }
-
-    const script = document.createElement("script");
-
-    script.src = "https://cdn.jsdelivr.net/npm/d3@7";
-
-    script.onload = resolve;
-    script.onerror = () => reject(
-      new Error("地図ライブラリを読み込めませんでした。")
-    );
-
-    document.head.appendChild(script);
-  });
-}
-
-// ==========================================
-// 地図モードを変更
-// ==========================================
-
-function setWorld1936MapMode(mode) {
-  const allowedModes = [
-    "country",
-    "faction",
-    "diplomacy"
-  ];
-
-  if (!allowedModes.includes(mode)) return;
-
-  world1936MapMode = mode;
-  renderWorld1936Map();
-}
-
-// ==========================================
-// 地図を表示
-// ==========================================
-
-async function renderWorld1936Map() {
+function renderWorld1936Map() {
   const container = document.getElementById("world-map");
-
   if (!container) return;
 
-  container.innerHTML = "1936年の世界地図データを読み込み中...";
+  container.innerHTML = `
+    <div class="map-toolbar">
+      <span class="muted">🖱️ ドラッグで移動 / ボタンで拡大・縮小</span>
+      <div>
+        <button class="action secondary" onclick="zoomMap(0.4)">＋ 拡大</button>
+        <button class="action secondary" onclick="zoomMap(-0.4)">－ 縮小</button>
+        <button class="action secondary" onclick="resetMap()">リセット</button>
+      </div>
+    </div>
+    <div class="map-viewport" id="mapViewport">
+      <div class="map-canvas" id="mapCanvas">
+        <img src="./IMG_2970.jpeg" alt="1936年世界地図">
+        <div id="mapPins"></div>
+      </div>
+    </div>
+  `;
 
-  try {
-    await loadWorld1936D3();
+  const pinsContainer = document.getElementById("mapPins");
+  for (const [code, pos] of Object.entries(world1936CountryPins)) {
+    const pin = document.createElement("button");
+    pin.className = "country-pin";
+    pin.style.left = pos.x + "%";
+    pin.style.top = pos.y + "%";
+    pin.textContent = countries[code]?.name || code;
+    pin.onclick = (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".country-pin").forEach(p => p.classList.remove("selected"));
+      pin.classList.add("selected");
+      showWorld1936CountryByCode(code);
+    };
+    pinsContainer.appendChild(pin);
+  }
 
-    // 1936年の歴史地図データを読み込む
-    if (!world1936GeoJSON) {
-      const response = await fetch("./world-1936.geojson");
+  setupMapDrag();
 
-      if (!response.ok) {
-        throw new Error(
-          "world-1936.geojson が見つかりません。"
-        );
-      }
+  const info = document.createElement("div");
+  info.id = "world1936-info";
+  info.textContent = "地図上の国名ボタンをクリックして詳細を表示します。";
+  container.appendChild(info);
+}
 
-      const data = await response.json();
-
-      if (
-        data.type !== "FeatureCollection" ||
-        !Array.isArray(data.features)
-      ) {
-        throw new Error("地図データの形式が正しくありません。");
-      }
-
-      world1936GeoJSON = data;
-    }
-
-    container.innerHTML = "";
-
-    // 表示モードのボタン
-    const controls = document.createElement("div");
-    controls.className = "world1936-controls";
-
-    const modes = [
-      ["country", "国別マップ"],
-      ["faction", "勢力圏マップ"],
-      ["diplomacy", "外交関係マップ"]
-    ];
-
-    modes.forEach(([mode, label]) => {
-      const button = document.createElement("button");
-
-      button.textContent = label;
-
-      if (world1936MapMode === mode) {
-        button.classList.add("active");
-      }
-
-      button.addEventListener("click", () => {
-        setWorld1936MapMode(mode);
-      });
-
-      controls.appendChild(button);
-    });
-
-    container.appendChild(controls);
-
-    const width = 1000;
-    const height = 500;
-
-    const projection = d3.geoNaturalEarth1()
-      .fitSize(
-        [width, height],
-        world1936GeoJSON
-      );
-
-    const path = d3.geoPath()
-      .projection(projection);
-
-    const svg = d3.select(container)
-      .append("svg")
-      .attr("class", "world1936-svg")
-      .attr("viewBox", `0 0 ${width} ${height}`)
-      .attr("preserveAspectRatio", "xMidYMid meet");
-
-    const mapGroup = svg.append("g");
-
-    // 国境を描画
-    mapGroup.selectAll("path")
-      .data(world1936GeoJSON.features)
-      .enter()
-      .append("path")
-      .attr("class", "world1936-country")
-      .attr("d", path)
-      .attr("fill", d => getWorld1936Color(d))
-      .on("click", (event, feature) => {
-        showWorld1936Country(feature);
-      });
-
-    // 日本語の国名を表示
-    mapGroup.selectAll("text")
-      .data(
-        world1936GeoJSON.features.filter(feature => {
-          const code = getWorld1936Code(feature);
-          return world1936CountryNames[code] ||
-            feature.properties?.show_label === true;
-        })
-      )
-      .enter()
-      .append("text")
-      .attr("class", "world1936-label")
-      .attr("transform", feature => {
-        const p = feature.properties || {};
-
-        let point;
-
-        if (
-          Number.isFinite(p.label_lon) &&
-          Number.isFinite(p.label_lat)
-        ) {
-          point = projection([p.label_lon, p.label_lat]);
-        } else {
-          point = path.centroid(feature);
-        }
-
-        return `translate(${point[0]},${point[1]})`;
-      })
-      .text(feature => getWorld1936Name(feature));
-
-    // 拡大・縮小
-    const zoom = d3.zoom()
-      .scaleExtent([1, 8])
-      .on("zoom", event => {
-        mapGroup.attr("transform", event.transform);
-      });
-
-    svg.call(zoom);
-
-    // 国の情報表示欄
-    const info = document.createElement("div");
-    info.id = "world1936-info";
-    info.textContent = "地図上の国を選択してください。";
-
-    container.appendChild(info);
-
-  } catch (error) {
-    container.innerHTML =
-      "1936年の地図データを読み込めませんでした。";
-
-    console.error(error);
+function updateMapTransform() {
+  const canvas = document.getElementById("mapCanvas");
+  if (canvas) {
+    canvas.style.transform = `translate(${mapX}px, ${mapY}px) scale(${mapScale})`;
   }
 }
 
-// ==========================================
-// 国を選択したときの情報
-// ==========================================
+function zoomMap(delta) {
+  mapScale = Math.max(1, Math.min(4, mapScale + delta));
+  if (mapScale === 1) { mapX = 0; mapY = 0; }
+  updateMapTransform();
+}
 
-function showWorld1936Country(feature) {
-  const code = getWorld1936Code(feature);
-  const name = getWorld1936Name(feature);
+function resetMap() {
+  mapScale = 1;
+  mapX = 0;
+  mapY = 0;
+  updateMapTransform();
+}
+
+function setupMapDrag() {
+  const viewport = document.getElementById("mapViewport");
+  if (!viewport) return;
+  let isDragging = false;
+  let startX = 0, startY = 0;
+
+  viewport.addEventListener("mousedown", (e) => {
+    if (mapScale <= 1) return;
+    isDragging = true;
+    startX = e.clientX - mapX;
+    startY = e.clientY - mapY;
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    mapX = e.clientX - startX;
+    mapY = e.clientY - startY;
+    updateMapTransform();
+  });
+
+  window.addEventListener("mouseup", () => {
+    isDragging = false;
+  });
+}
+
+function showWorld1936CountryByCode(code) {
+  const name = world1936CountryNames[code] || code;
   const country = countries[code];
   const info = document.getElementById("world1936-info");
-
   if (!info) return;
 
   world1936SelectedCountry = code;
-
   const faction = getWorld1936Faction(code);
   const puppet = world1936Puppets[code];
 
   info.textContent = [
-    name,
-    country ? "首都：" + country.capital : "",
-    country ? "工業力：" + country.industry : "",
-    country ? "国民安定度：" + country.stability + "%" : "",
-    "陣営：" + (faction || "無所属"),
-    puppet
-      ? "宗主国：" + (world1936CountryNames[puppet.overlord] || puppet.overlord)
-      : ""
+    `【${name}】`,
+    country ? `首都：${country.capital}` : "",
+    country ? `工業力：${country.industry} / 国民安定度：${country.stability}%` : "",
+    `所属陣営：${faction || "無所属"}`,
+    puppet ? `宗主国：${world1936CountryNames[puppet.overlord] || puppet.overlord}` : ""
   ].filter(Boolean).join("\n");
 }
 
-// ==========================================
-// 世界情勢ページを開いたときに地図を表示
-// ==========================================
+document.querySelector('[data-page="map"]').addEventListener("click", () => {
+  renderWorld1936Map();
+});
 
-document.querySelector('[data-page="map"]')
-  .addEventListener("click", () => {
-    renderWorld1936Map();
-  });
-
-// ==========================================
-// 1936年世界地図システムここまで
-// ==========================================
 
 // ===================================
 // 12. 初期化
