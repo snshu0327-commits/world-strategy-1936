@@ -731,22 +731,79 @@ function renderLogs() {
 // ===================================
 
 const japaneseAirTree = [
+  // 艦上戦闘機系統
   { id: "af_1", branch: "air", cat: "艦上戦闘機系統", year: 1936, name: "九六式艦上戦闘機", days: 25, req: null, desc: "日本海軍初の全金属製単葉戦闘機。", weapon: { type: "combat", name: "九六式艦戦隊", attack: 25, speed: 45, cost: 25 } },
   { id: "af_2", branch: "air", cat: "艦上戦闘機系統", year: 1940, name: "零式艦上戦闘機二一型", days: 45, req: "af_1", desc: "圧倒的な航続距離と格闘性能を誇る主力艦戦。", weapon: { type: "combat", name: "零戦二一型隊", attack: 48, speed: 56, cost: 35 } },
   { id: "af_3", branch: "air", cat: "艦上戦闘機系統", year: 1942, name: "零式艦上戦闘機五二型", days: 55, req: "af_2", desc: "推力式単排気管により速度と武装を強化した改良型。", weapon: { type: "combat", name: "零戦五二型隊", attack: 60, speed: 60, cost: 40 } },
   { id: "af_4", branch: "air", cat: "艦上戦闘機系統", year: 1945, name: "艦上戦闘機 烈風", days: 90, req: "af_3", desc: "大馬力エンジンを搭載した次世代艦上戦闘機の決定版。", weapon: { type: "combat", name: "烈風艦戦隊", attack: 88, speed: 72, cost: 55 } },
 
+  // 局地迎撃機系統
   { id: "ai_1", branch: "air", cat: "局地迎撃機系統", year: 1942, name: "局地戦闘機 雷電", days: 55, req: "af_2", desc: "太い胴体に大出力エンジンを積んだ重武装迎撃機。", weapon: { type: "combat", name: "雷電迎撃隊", attack: 65, speed: 62, cost: 45 } },
   { id: "ai_2", branch: "air", cat: "局地迎撃機系統", year: 1944, name: "局地戦闘機 紫電改", days: 75, req: "ai_1", desc: "自動空戦フラップと20mm機銃4門を備えた精鋭迎撃機。", weapon: { type: "combat", name: "紫電改飛行隊", attack: 82, speed: 68, cost: 50 } },
   { id: "ai_3", branch: "air", cat: "局地迎撃機系統", year: 1945, name: "試製 震電", days: 105, req: "ai_2", desc: "エンテ型（前翼式）を採用した超高速・重火力迎撃機。", weapon: { type: "combat", name: "震電特別隊", attack: 115, speed: 80, cost: 70 } },
 
+  // 陸軍戦闘機系統
   { id: "al_1", branch: "air", cat: "陸軍戦闘機系統", year: 1937, name: "九七式戦闘機", days: 30, req: null, desc: "軽快な運動性を誇る陸軍初の低翼単葉戦闘機。", weapon: { type: "combat", name: "九七戦飛行隊", attack: 28, speed: 48, cost: 25 } },
   { id: "al_2", branch: "air", cat: "陸軍戦闘機系統", year: 1941, name: "一式戦闘機「隼」", days: 45, req: "al_1", desc: "蝶型空戦フラップを備えた陸軍の主力軽戦闘機。", weapon: { type: "combat", name: "隼飛行戦隊", attack: 50, speed: 58, cost: 35 } },
   { id: "al_3", branch: "air", cat: "陸軍戦闘機系統", year: 1944, name: "四式戦闘機「疾風」", days: 80, req: "al_2", desc: "大東亜決戦機と呼ばれた高速・重武装の万能戦闘機。", weapon: { type: "combat", name: "疾風飛行戦隊", attack: 85, speed: 74, cost: 50 } },
 
+  // 艦上爆撃・艦上攻撃機系統
   { id: "ac_1", branch: "air", cat: "艦上爆撃・艦上攻撃機系統", year: 1936, name: "九六式艦上爆撃機", days: 25, req: null, desc: "空母機動部隊の初期急降下爆撃機。", weapon: { type: "combat", name: "九六式艦爆隊", attack: 30, speed: 36, cost: 25 } },
   { id: "ac_2", branch: "air", cat: "艦上爆撃・艦上攻撃機系統", year: 1937, name: "九七式艦上攻撃機", days: 30, req: "ac_1", desc: "雷撃と水平爆撃をこなす高性能艦上攻撃機。", weapon: { type: "combat", name: "九七式艦攻隊", attack: 44, speed: 38, cost: 30 } },
   { id: "ac_3", branch: "air", cat: "艦上爆撃・艦上攻撃機系統", year: 1940, name: "九九式艦上爆撃機", days: 40, req: "ac_2", desc: "高い急降下精度を誇る主力艦上爆撃機。", weapon: { type: "combat", name: "九九式艦爆隊", attack: 58, speed: 43, cost: 35 } },
+  { id: "ac_4", branch: "air", cat: "艦上爆撃・艦上攻撃機系統", year: 1943, name: "艦上攻撃機「天山」・艦上爆撃機「彗星」", days: 65, req: "ac_3", desc: "高速化を実現した次世代の艦載攻撃・急降下爆撃機群。", weapon: { type: "combat", name: "天山・彗星攻撃隊", attack: 80, speed: 54, cost: 48 } },
+  { id: "ac_5", branch: "air", cat: "艦上爆撃・艦上攻撃機系統", year: 1945, name: "艦上攻撃機「流星」", days: 90, req: "ac_4", desc: "艦爆と艦攻の任務を1機でこなす逆ガル翼の万能攻撃機。", weapon: { type: "combat", name: "流星攻撃隊", attack: 105, speed: 60, cost: 60 } },
+
+  // 陸上攻撃・重爆撃機系統
+  { id: "ab_1", branch: "air", cat: "陸上攻撃・重爆撃機系統", year: 1936, name: "九六式陸上攻撃機", days: 35, req: null, desc: "長大な航続力で渡洋爆撃を可能にした双発陸上攻撃機。", weapon: { type: "combat", name: "九六式陸攻隊", attack: 45, speed: 35, cost: 40 } },
+  { id: "ab_2", branch: "air", cat: "陸上攻撃・重爆撃機系統", year: 1941, name: "一式陸上攻撃機", days: 55, req: "ab_1", desc: "葉巻型の胴体に長距離雷撃・爆撃能力を備えた主力陸攻。", weapon: { type: "combat", name: "一式陸攻隊", attack: 72, speed: 44, cost: 50 } },
+  { id: "ab_3", branch: "air", cat: "陸上攻撃・重爆撃機系統", year: 1944, name: "四式重爆撃機「飛龍」", days: 80, req: "ab_2", desc: "戦闘機並みの運動性と雷撃能力を併せ持つ陸軍の傑作重爆。", weapon: { type: "combat", name: "飛龍重爆隊", attack: 98, speed: 55, cost: 65 } },
+  { id: "ab_4", branch: "air", cat: "陸上攻撃・重爆撃機系統", year: 1945, name: "試製 連山", days: 110, req: "ab_3", desc: "排気タービン過給器を備えた4発大型戦略爆撃機。", weapon: { type: "combat", name: "連山重爆撃隊", attack: 135, speed: 62, cost: 85 } },
+
+  // 次世代エンジン・ジェット系統
+  { id: "aj_1", branch: "air", cat: "次世代エンジン・ジェット系統", year: 1943, name: "大馬力発動機・排気タービン研究", days: 60, req: null, desc: "2,000馬力級エンジンと高高度過給技術の確立。工業力も向上する。", bonusIndustry: 3, weapon: null },
+  { id: "aj_2", branch: "air", cat: "次世代エンジン・ジェット系統", year: 1945, name: "特殊攻撃機「橘花」", days: 95, req: "aj_1", desc: "国産ターボジェットエンジン「ネ20」を搭載した日本初のジェット機。", weapon: { type: "combat", name: "橘花ジェット隊", attack: 120, speed: 88, cost: 75 } },
+  { id: "aj_3", branch: "air", cat: "次世代エンジン・ジェット系統", year: 1946, name: "局地戦闘機「秋水」", days: 120, req: "aj_2", desc: "ロケット推進により成層圏の敵爆撃機を瞬時に迎撃する防空の切り札。", weapon: { type: "combat", name: "秋水ロケット隊", attack: 150, speed: 105, cost: 90 } },
+
+  // 偵察・哨戒機系統
+  { id: "ar_1", branch: "air", cat: "偵察・哨戒機系統", year: 1937, name: "九七式司令部偵察機", days: 30, req: null, desc: "高速力で敵防空網を突破する陸軍の戦略偵察機。", weapon: { type: "recon", name: "九七式司偵隊", speed: 52, cost: 25, buffAtkPct: 8, buffSpeed: 2, buffDesc: "全空軍 攻撃力+8% / 速度+2" } },
+  { id: "ar_2", branch: "air", cat: "偵察・哨戒機系統", year: 1941, name: "一〇〇式司令部偵察機「新司偵」", days: 50, req: "ar_1", desc: "世界最高水準の高速性能を誇る戦略偵察機。作戦精度が飛躍的に向上。", weapon: { type: "recon", name: "新司偵部隊", speed: 66, cost: 35, buffAtkPct: 15, buffSpeed: 4, buffDesc: "全空軍 攻撃力+15% / 速度+4" } },
+  { id: "ar_3", branch: "air", cat: "偵察・哨戒機系統", year: 1943, name: "艦上偵察機「彩雲」", days: 70, req: "ar_2", desc: "「我に追いつくグラマンなし」と謳われた超高速艦上偵察機。", weapon: { type: "recon", name: "彩雲偵察隊", speed: 75, cost: 45, buffAtkPct: 25, buffSpeed: 6, buffDesc: "全空軍 攻撃力+25% / 速度+6" } }
+];
+
+const japaneseNavyTree = [
+  // 戦艦系統
+  { id: "nb_1", branch: "navy", cat: "戦艦系統", year: 1936, name: "金剛型・扶桑型 近代化改装", days: 35, req: null, desc: "機関換装と防御強化により高速戦艦へと生まれ変わった主力戦艦。", ship: { type: "warship", name: "金剛型高速戦艦", attack: 85, speed: 30, cost: 55 } },
+  { id: "nb_2", branch: "navy", cat: "戦艦系統", year: 1938, name: "長門型戦艦 改装型", days: 50, req: "nb_1", desc: "41cm連装砲を搭載し「ビッグセブン」と恐れられた連合艦隊の象徴。", ship: { type: "warship", name: "長門型戦艦", attack: 110, speed: 25, cost: 70 } },
+  { id: "nb_3", branch: "navy", cat: "戦艦系統", year: 1941, name: "大和型超弩級戦艦", days: 95, req: "nb_2", desc: "46cm三連装砲9門と圧倒的装甲を備えた史上最大の戦艦。", ship: { type: "warship", name: "大和型戦艦", attack: 185, speed: 27, cost: 120 } },
+  { id: "nb_4", branch: "navy", cat: "戦艦系統", year: 1945, name: "超大和型戦艦（改大和型）", days: 130, req: "nb_3", desc: "51cm連装砲を搭載した究極の決戦用超巨砲戦艦計画。", ship: { type: "warship", name: "超大和型戦艦", attack: 240, speed: 28, cost: 160 } },
+
+  // 正規空母系統
+  { id: "nc_1", branch: "navy", cat: "正規空母系統", year: 1937, name: "蒼龍型・飛龍型航空母艦", days: 45, req: null, desc: "日本海軍が本格的に設計した高速・中型正規空母。", ship: { type: "warship", name: "飛龍型正規空母", attack: 95, speed: 34, cost: 65 } },
+  { id: "nc_2", branch: "navy", cat: "正規空母系統", year: 1941, name: "翔鶴型航空母艦", days: 70, req: "nc_1", desc: "高い搭載能力と34ノットの高速力を兼ね備えた最優秀正規空母。", ship: { type: "warship", name: "翔鶴型正規空母", attack: 135, speed: 34, cost: 85 } },
+  { id: "nc_3", branch: "navy", cat: "正規空母系統", year: 1944, name: "装甲空母「大鳳」", days: 95, req: "nc_2", desc: "飛行甲板に重装甲を施し、被弾時の生残性を高めた次世代正規空母。", ship: { type: "warship", name: "大鳳型装甲空母", attack: 165, speed: 33, cost: 105 } },
+  { id: "nc_4", branch: "navy", cat: "正規空母系統", year: 1945, name: "超大型空母「信濃」", days: 120, req: "nc_3", desc: "大和型船体を流用した世界最大の重装甲航空母艦。", ship: { type: "warship", name: "信濃型超大型空母", attack: 200, speed: 27, cost: 130 } },
+
+  // 軽空母系統
+  { id: "nl_1", branch: "navy", cat: "軽空母系統", year: 1936, name: "龍驤型・祥鳳型軽空母", days: 30, req: null, desc: "機動部隊の補助や船団護衛を担う量産型軽空母。", ship: { type: "warship", name: "祥鳳型軽空母", attack: 55, speed: 28, cost: 40 } },
+  { id: "nl_2", branch: "navy", cat: "軽空母系統", year: 1942, name: "飛鷹型・千歳型軽空母", days: 50, req: "nl_1", desc: "優秀貨客船や水上機母艦を改装し、戦力を迅速に補う中型空母。", ship: { type: "warship", name: "飛鷹型軽空母", attack: 80, speed: 29, cost: 52 } },
+
+  // 巡洋艦系統
+  { id: "nca_1", branch: "navy", cat: "巡洋艦系統", year: 1936, name: "高雄型・最上型重巡洋艦", days: 30, req: null, desc: "20cm砲10門と酸素魚雷を備えた世界屈指の重武装巡洋艦。", ship: { type: "warship", name: "最上型重巡洋艦", attack: 52, speed: 35, cost: 35 } },
+  { id: "nca_2", branch: "navy", cat: "巡洋艦系統", year: 1939, name: "利根型重巡洋艦", days: 45, req: "nca_1", desc: "主砲を前部に集中し、後部に強力な水上偵察機運用能力を備えた艦隊の眼。", ship: { type: "warship", name: "利根型重巡洋艦", attack: 68, speed: 35, cost: 42 } },
+  { id: "nca_3", branch: "navy", cat: "巡洋艦系統", year: 1943, name: "阿賀野型軽巡洋艦", days: 60, req: "nca_2", desc: "水雷戦隊の旗艦として設計された近代的軽巡洋艦。", ship: { type: "warship", name: "阿賀野型軽巡洋艦", attack: 75, speed: 35, cost: 45 } },
+
+  // 駆逐艦系統
+  { id: "nd_1", branch: "navy", cat: "駆逐艦系統", year: 1937, name: "朝潮型・陽炎型駆逐艦", days: 25, req: null, desc: "艦隊決戦の主力となる完成された大型艦隊駆逐艦。", ship: { type: "warship", name: "陽炎型駆逐艦", attack: 32, speed: 35, cost: 22 } },
+  { id: "nd_2", branch: "navy", cat: "駆逐艦系統", year: 1942, name: "防空駆逐艦「秋月型」", days: 45, req: "nd_1", desc: "長10cm高角砲8門を備え、空母機動部隊を敵機から守る防空の要。", ship: { type: "warship", name: "秋月型防空駆逐艦", attack: 48, speed: 33, cost: 30 } },
+  { id: "nd_3", branch: "navy", cat: "駆逐艦系統", year: 1943, name: "高速駆逐艦「島風」", days: 60, req: "nd_2", desc: "40ノット超の驚異的速力と五連装魚雷発射管3基を備えた重雷装駆逐艦。", ship: { type: "warship", name: "島風型駆逐艦", attack: 65, speed: 40, cost: 38 } },
+
+  // 潜水艦系統
+  { id: "ns_1", branch: "navy", cat: "潜水艦系統", year: 1938, name: "巡潜乙型潜水艦", days: 35, req: null, desc: "水上偵察機を搭載し、太平洋全域で通商破壊や偵察を行う大型潜水艦。", ship: { type: "warship", name: "伊号巡潜乙型", attack: 42, speed: 23, cost: 28 } },
+  { id: "ns_2", branch: "navy", cat: "潜水艦系統", year: 1944, name: "潜特型潜水艦（伊四〇〇型）", days: 85, req: "ns_1", desc: "特殊攻撃機「晴嵐」3機を搭載し地球一周の航続力を誇る潜水空母。", ship: { type: "warship", name: "伊四〇〇型潜水空母", attack: 90, speed: 19, cost: 65 } },
+
+  // 海軍技術・支援枠
+
 // ===================================
 // 6. 研究枠（3〜5枠）＆先行研究デバフ
 // ===================================
