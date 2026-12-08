@@ -803,6 +803,12 @@ const japaneseNavyTree = [
   { id: "ns_2", branch: "navy", cat: "潜水艦系統", year: 1944, name: "潜特型潜水艦（伊四〇〇型）", days: 85, req: "ns_1", desc: "特殊攻撃機「晴嵐」3機を搭載し地球一周の航続力を誇る潜水空母。", ship: { type: "warship", name: "伊四〇〇型潜水空母", attack: 90, speed: 19, cost: 65 } },
 
   // 海軍技術・支援枠
+  { id: "nt_1", branch: "navy", cat: "海軍技術・支援枠", year: 1936, name: "九三式酸素魚雷・夜戦戦術", days: 30, req: null, desc: "無航跡・長射程の酸素魚雷と精強な夜戦訓練により水雷戦力が劇的に向上。", ship: { type: "doctrine", name: "酸素魚雷・夜戦戦術", cost: 30, buffAtkPct: 10, buffSpeed: 1, buffDesc: "全艦隊 火力+10% / 速力+1ノット" } },
+  { id: "nt_2", branch: "navy", cat: "海軍技術・支援枠", year: 1941, name: "第一航空艦隊・集中運用ドクトリン", days: 55, req: "nt_1", desc: "複数の空母を集中運用し、圧倒的な航空打撃力を発揮する機動部隊戦術。", ship: { type: "doctrine", name: "空母機動部隊戦術", cost: 45, buffAtkPct: 20, buffSpeed: 2, buffDesc: "全艦隊 火力+20% / 速力+2ノット" } },
+  { id: "nt_3", branch: "navy", cat: "海軍技術・支援枠", year: 1943, name: "艦載電探・統合防空指揮システム", days: 75, req: "nt_2", desc: "対空・対水上レーダーと直衛戦闘機の管制により艦隊の攻防力が飛躍的に向上。", ship: { type: "doctrine", name: "艦載電探・防空管制", cost: 60, buffAtkPct: 30, buffSpeed: 3, buffDesc: "全艦隊 火力+30% / 速力+3ノット" } }
+];
+
+const allTechTree = [...japaneseAirTree, ...japaneseNavyTree];
 
 // ===================================
 // 6. 研究枠（3〜5枠）＆先行研究デバフ
