@@ -1317,6 +1317,191 @@ function renderNavy() {
     } else {
       docSelectHtml += `<p class="muted">適用する艦隊支援技術を選択（現在適用中：<strong>${activeDoc ? activeDoc.name + " / " + activeDoc.buffDesc : "なし"}</strong>）</p>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+          ${ownedDocs.map(d => `<button class="action ${nprod.assignedDoctrineId === d.id ? 'gold' : 'secondary'}" onclick="assignNavyDoctrine('${d.id}')">${nprod.assignedDoctrineId === d.id ? '✔ 適用中：' : ''}${d.name}（${d.buffDesc}）</button>`).join("")}
+        </div>`;
+    }
+    docSelectHtml += `</div>`;
 
+    document.getElementById("navyBuffPanel").innerHTML = docSelectHtml;
+    document.getElementById("navyRoster").innerHTML = `<div class="info-box"><h3>連合艦隊 保有艦艇一覧</h3>
+      <table><tr><th>艦型・装備名</th><th>保有数</th><th>火力 / 支援効果</th><th>速力</th></tr>
+      ${rowsHtml || '<tr><td colspan="4" class="muted">配備されている艦艇がありません。</td></tr>'}</table></div>`;
+  }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem("worldStrategySave", JSON.stringify({ playerCountry, countries, gameState }));
+    addLog("ゲームを保存しました。");
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem("worldStrategySave");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    playerCountry = data.playerCountry;
+    Object.assign(countries, data.countries);
+    Object.assign(gameState, data.gameState);
+    pauseGame();
+    renderResearch();
+    updateUI();
+    addLog("セーブデータを読み込みました。");
+  } catch (e) {}
+}
+
+// ===================================
+// 12. 1936年世界地図システム（IMG_2970.jpeg 対応）
+// ===================================
+
+const world1936CountryNames = {
+  JAP: "大日本帝国",
+  GER: "ドイツ国",
+  ENG: "イギリス",
+  FRA: "フランス共和国",
+  USA: "アメリカ合衆国",
+  SOV: "ソビエト連邦",
+  CHI: "中華民国",
+  ITA: "イタリア王国"
+};
+
+const world1936CountryPins = {
+  JAP: { x: 85.5, y: 39.5 },
+  GER: { x: 51.5, y: 27.5 },
+  ENG: { x: 47.0, y: 26.5 },
+  FRA: { x: 48.5, y: 31.0 },
+  USA: { x: 21.0, y: 35.0 },
+  SOV: { x: 67.0, y: 22.0 },
+  CHI: { x: 77.5, y: 41.5 },
+  ITA: { x: 51.8, y: 34.5 }
+};
+
+const world1936Style = document.createElement("style");
+world1936Style.textContent = `
+#world-map { width: 100%; background: #2f4858; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); }
+.map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #2f4858; }
+.map-viewport:active { cursor: grabbing; }
+.map-canvas { position: relative; width: 100%; transform-origin: 0 0; transition: transform 0.1s ease-out; }
+.map-canvas img { width: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.country-pin { position: absolute; transform: translate(-50%, -50%); background: rgba(24, 38, 50, 0.88); color: #fff; border: 1.5px solid var(--gold); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.5); transition: transform 0.15s, background 0.15s; }
+.country-pin:hover, .country-pin.selected { background: var(--gold); color: #101820; transform: translate(-50%, -50%) scale(1.15); z-index: 10; }
+.map-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); }
+#world1936-info { background: #192632; color: #e5edf4; padding: 12px; margin-top: 10px; border-radius: 5px; border: 1px solid var(--border); line-height: 1.8; white-space: pre-line; }
+`;
+document.head.appendChild(world1936Style);
+
+let mapScale = 1, mapX = 0, mapY = 0;
+
+function renderWorld1936Map() {
+  const container = document.getElementById("world-map");
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="map-toolbar">
+      <span class="muted">🖱️ ドラッグで移動 / ボタンで拡大・縮小</span>
+      <div>
+        <button class="action secondary" onclick="zoomMap(0.4)">＋ 拡大</button>
+        <button class="action secondary" onclick="zoomMap(-0.4)">－ 縮小</button>
+        <button class="action secondary" onclick="resetMap()">リセット</button>
+      </div>
+    </div>
+    <div class="map-viewport" id="mapViewport">
+      <div class="map-canvas" id="mapCanvas">
+        <img src="./IMG_2970.jpeg" alt="1936年世界地図">
+        <div id="mapPins"></div>
+      </div>
+    </div>
+  `;
+
+  const pinsContainer = document.getElementById("mapPins");
+  for (const [code, pos] of Object.entries(world1936CountryPins)) {
+    const pin = document.createElement("button");
+    pin.className = "country-pin";
+    pin.style.left = pos.x + "%";
+    pin.style.top = pos.y + "%";
+    pin.textContent = countries[code]?.name || code;
+    pin.onclick = (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".country-pin").forEach(p => p.classList.remove("selected"));
+      pin.classList.add("selected");
+      showWorld1936CountryByCode(code);
+    };
+    pinsContainer.appendChild(pin);
+  }
+
+  setupMapDrag();
+
+  const info = document.createElement("div");
+  info.id = "world1936-info";
+  info.textContent = "地図上の国名ボタンをクリックして詳細を表示します。";
+  container.appendChild(info);
+}
+
+function updateMapTransform() {
+  const canvas = document.getElementById("mapCanvas");
+  if (canvas) canvas.style.transform = `translate(${mapX}px, ${mapY}px) scale(${mapScale})`;
+}
+
+function zoomMap(delta) {
+  mapScale = Math.max(1, Math.min(4, mapScale + delta));
+  if (mapScale === 1) { mapX = 0; mapY = 0; }
+  updateMapTransform();
+}
+
+function resetMap() {
+  mapScale = 1; mapX = 0; mapY = 0;
+  updateMapTransform();
+}
+
+function setupMapDrag() {
+  const viewport = document.getElementById("mapViewport");
+  if (!viewport) return;
+  let isDragging = false, startX = 0, startY = 0;
+
+  viewport.addEventListener("mousedown", (e) => {
+    if (mapScale <= 1) return;
+    isDragging = true;
+    startX = e.clientX - mapX;
+    startY = e.clientY - mapY;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    mapX = e.clientX - startX;
+    mapY = e.clientY - startY;
+    updateMapTransform();
+  });
+  window.addEventListener("mouseup", () => { isDragging = false; });
+}
+
+function showWorld1936CountryByCode(code) {
+  const name = world1936CountryNames[code] || code;
+  const country = countries[code];
+  const info = document.getElementById("world1936-info");
+  if (!info) return;
+
+  info.textContent = [
+    `【${name}】`,
+    country ? `首都：${country.capital}` : "",
+    country ? `工業力：${country.industry} / 国民安定度：${country.stability}%` : ""
+  ].filter(Boolean).join("\n");
+}
+
+document.querySelector('[data-page="map"]').addEventListener("click", () => {
+  renderWorld1936Map();
+});
+
+// ===================================
+// 13. ゲーム初期化
+// ===================================
+
+function initializeGame() {
+  addLog("1936年1月1日、大日本帝国の国家運営が始まった。");
+  renderResearch();
+  updateUI();
+}
+
+initializeGame();
+</script>
 </body>
 </html>
