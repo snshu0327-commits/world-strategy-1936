@@ -1318,15 +1318,25 @@ function updateProductionProgress() {
 
     line.progress += line.factories * 0.4;
 
-    if (line.progress >= weapon.cost) {
+        if (line.progress >= weapon.cost) {
       line.progress -= weapon.cost;
       prod.stockpile[weapon.id] = (prod.stockpile[weapon.id] || 0) + 1;
-      addLog("【配備完了】軍需工場にて「" + weapon.name + "」1隊が実戦配備された！");
-      if (weapon.type === "recon" && !prod.assignedReconId) {
-        prod.assignedReconId = weapon.id;
-        addLog("「" + weapon.name + "」が自動的に空軍編成の偵察支援に配属された！");
+      if (weapon.branch === "army") {
+        const unitLabel = weapon.type === "doctrine" ? "式" : "師団";
+        addLog("【編成完了】軍需工場にて「" + weapon.name + "」1" + unitLabel + "が帝国陸軍に配備された！");
+        if (weapon.type === "doctrine" && !prod.assignedArmyDoctrineId) {
+          prod.assignedArmyDoctrineId = weapon.id;
+          addLog("「" + weapon.name + "」が自動的に陸軍編成の戦術支援に適用された！");
+        }
+      } else {
+        addLog("【配備完了】軍需工場にて「" + weapon.name + "」1隊が実戦配備された！");
+        if (weapon.type === "recon" && !prod.assignedReconId) {
+          prod.assignedReconId = weapon.id;
+          addLog("「" + weapon.name + "」が自動的に空軍編成の偵察支援に配備された！");
+        }
       }
     }
+
   });
 }
 
@@ -1412,18 +1422,29 @@ function renderProduction() {
     const actionBtn = !isUnlocked ? '<span class="muted" style="font-size:12px;">🔒 未開発</span>'
       : activeLine ? '<span style="color:var(--gold); font-weight:bold;">⚙️ ライン稼働中（' + activeLine.factories + '工場）</span>'
       : '<button class="action" onclick="addAirProductionLine(\'' + w.id + '\')">＋ 生産ラインを追加</button>';
-    const specLine = w.type === "recon"
-      ? '🛰️ 編成バフ：<strong>' + w.buffDesc + '</strong> ｜ 💨 速度：<strong>' + w.speed + '</strong> ｜ 🏭 コスト：' + w.cost
-      : '⚔️ 攻撃力：<strong>' + w.attack + '</strong> ｜ 💨 速度：<strong>' + w.speed + '</strong> ｜ 🏭 コスト：' + w.cost;
+        const isArmy = w.branch === "army";
+    const isBuff = w.type === "recon" || w.type === "doctrine";
+    const unitLabel = w.type === "doctrine" ? "式" : isArmy ? "師団" : "隊";
+    let specLine = "";
+    if (w.type === "recon") {
+      specLine = '🔭 編成バフ: <strong>' + w.buffDesc + '</strong> ｜ 💨 速度: <strong>' + w.speed + '</strong> ｜ 🏭 コスト: ' + w.cost;
+    } else if (w.type === "doctrine") {
+      specLine = '📜 戦術バフ: <strong>' + w.buffDesc + '</strong> ｜ 🏭 コスト: ' + w.cost;
+    } else if (isArmy) {
+      specLine = '⚔️ 火力: <strong>' + w.attack + '</strong> ｜ 🏃 速度: <strong>' + w.speed + '</strong> ｜ 🏭 コスト: ' + w.cost;
+    } else {
+      specLine = '⚔️ 攻撃力: <strong>' + w.attack + '</strong> ｜ 💨 速度: <strong>' + w.speed + '</strong> ｜ 🏭 コスト: ' + w.cost;
+    }
 
     return '<div class="info-box" style="margin-bottom:8px; ' + (!isUnlocked ? 'opacity:0.52;' : '') + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-        '<div><strong>' + w.name + '</strong> <span class="muted">（配備数：' + owned + '隊）</span>' +
-          '<div style="font-size:12px; margin-top:4px; color:' + (w.type === 'recon' ? '#6fd18b' : '#8ec5fc') + ';">' + specLine + '</div>' +
+        '<div><strong>' + (isArmy ? '🪖 ' : '✈️ ') + w.name + '</strong> <span class="muted">(配備数: ' + owned + unitLabel + ')</span>' +
+          '<div style="font-size:12px; margin-top:4px; color:' + (isBuff ? '#6fd18b' : '#8ec5fc') + ';">' + specLine + '</div>' +
         '</div>' +
         '<div>' + actionBtn + '</div>' +
       '</div>' +
     '</div>';
+
   }).join("");
 }
 
@@ -1502,13 +1523,16 @@ function renderNavalProduction() {
 function renderMilitary() {
   const prod = getProductionState();
   const catalog = getWeaponCatalog();
-  let airCount = 0, baseAttack = 0, totalSpeed = 0, rowsHtml = "";
+  const airCatalog = catalog.filter(w => w.branch !== "army");
+  const armyCatalog = catalog.filter(w => w.branch === "army");
 
-  const activeRecon = prod.assignedReconId ? catalog.find(w => w.id === prod.assignedReconId) : null;
+  // 1. 帝国空軍の集計・描画
+  let airCount = 0, baseAttack = 0, totalSpeed = 0, rowsHtml = "";
+  const activeRecon = prod.assignedReconId ? airCatalog.find(w => w.id === prod.assignedReconId) : null;
   const buffAtkPct = activeRecon ? activeRecon.buffAtkPct : 0;
   const buffSpeed = activeRecon ? activeRecon.buffSpeed : 0;
 
-  catalog.forEach(w => {
+  airCatalog.forEach(w => {
     const count = prod.stockpile[w.id] || 0;
     if (count > 0) {
       airCount += count;
@@ -1517,7 +1541,7 @@ function renderMilitary() {
       rowsHtml += `<tr>
         <td>${w.name} ${w.type === "recon" ? '<span style="color:#6fd18b; font-size:11px;">[偵察支援]</span>' : ''}</td>
         <td>${count} 隊</td>
-        <td>${w.type === "recon" ? w.buffDesc : `${w.attack}（計 ${w.attack * count}）`}</td>
+        <td>${w.type === "recon" ? w.buffDesc : `${w.attack} (計 ${w.attack * count})`}</td>
         <td>${w.speed}</td>
       </tr>`;
     }
@@ -1532,22 +1556,75 @@ function renderMilitary() {
     document.getElementById("milTotalAttack").textContent = buffAtkPct > 0 ? `${finalAttack} (+${buffAtkPct}%)` : `${finalAttack}`;
     document.getElementById("milAvgSpeed").textContent = buffSpeed > 0 ? `${avgSpeed} (+${buffSpeed})` : `${avgSpeed}`;
 
-    const ownedRecons = catalog.filter(w => w.type === "recon" && (prod.stockpile[w.id] || 0) > 0);
-    let reconSelectHtml = `<div class="info-box" style="border-color: #4a895b;"><h3 style="color:#6fd18b;">🛰️ 空軍編成：偵察・哨戒支援枠</h3>`;
+    const ownedRecons = airCatalog.filter(w => w.type === "recon" && (prod.stockpile[w.id] || 0) > 0);
+    let reconSelectHtml = `<div class="info-box" style="border-color:#4a895b;"><h3 style="color:#6fd18b; margin-top:0;">🔭 偵察機支援枠（全航空隊バフ）</h3>`;
     if (ownedRecons.length === 0) {
       reconSelectHtml += `<p class="muted">保有している偵察機がありません。「偵察・哨戒機系統」を研究し生産すると、空軍全体にバフを付与できます。</p>`;
     } else {
-      reconSelectHtml += `<p class="muted">編成に組み込む偵察機を選択（現在適用中：<strong>${activeRecon ? activeRecon.name + " / " + activeRecon.buffDesc : "なし"}</strong>）</p>
+      reconSelectHtml += `<p class="muted">編成に組み込む偵察機を選択（現在適用中: <strong>${activeRecon ? activeRecon.name + " [" + activeRecon.buffDesc + "]" : "なし"}</strong>）</p>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
-          ${ownedRecons.map(r => `<button class="action ${prod.assignedReconId === r.id ? 'gold' : 'secondary'}" onclick="assignReconUnit('${r.id}')">${prod.assignedReconId === r.id ? '✔ 編成中：' : ''}${r.name}（${r.buffDesc}）</button>`).join("")}
+          ${ownedRecons.map(r => `<button class="action ${prod.assignedReconId === r.id ? 'gold' : 'secondary'}" onclick="assignReconUnit('${r.id}')">${r.name} (${r.buffDesc})</button>`).join("")}
+          ${activeRecon ? `<button class="action secondary" onclick="assignReconUnit(null)">外す</button>` : ''}
         </div>`;
     }
     reconSelectHtml += `</div>`;
-
     document.getElementById("reconBuffPanel").innerHTML = reconSelectHtml;
     document.getElementById("militaryRoster").innerHTML = `<div class="info-box"><h3>配備済み航空隊一覧</h3>
       <table><tr><th>航空隊・機種名</th><th>配備数</th><th>攻撃力 / 支援効果</th><th>速度</th></tr>
-      ${rowsHtml || '<tr><td colspan="4" class="muted">配備されている航空隊がありません。</td></tr>'}</table></div>`;
+      ${rowsHtml || '<tr><td colspan="4" class="muted">配備されている航空隊がありません。</td></tr>'}</table>
+    </div>`;
+  }
+
+  // 2. 帝国陸軍の集計・描画
+  let armyCount = 0, armyBaseAttack = 0, armyTotalSpeed = 0, armyRowsHtml = "";
+  const activeArmyDoc = prod.assignedArmyDoctrineId ? armyCatalog.find(w => w.id === prod.assignedArmyDoctrineId) : null;
+  const armyBuffAtkPct = activeArmyDoc ? activeArmyDoc.buffAtkPct : 0;
+  const armyBuffSpeed = activeArmyDoc ? activeArmyDoc.buffSpeed : 0;
+
+  armyCatalog.forEach(w => {
+    const count = prod.stockpile[w.id] || 0;
+    if (count > 0) {
+      if (w.type === "division") {
+        armyCount += count;
+        armyBaseAttack += w.attack * count;
+        armyTotalSpeed += w.speed * count;
+      }
+      const unitLabel = w.type === "doctrine" ? "式" : "師団";
+      armyRowsHtml += `<tr>
+        <td>${w.name} ${w.type === "doctrine" ? '<span style="color:#6fd18b; font-size:11px;">[陸軍戦術支援]</span>' : ''}</td>
+        <td>${count} ${unitLabel}</td>
+        <td>${w.type === "doctrine" ? w.buffDesc : `${w.attack} (計 ${w.attack * count})`}</td>
+        <td>${w.type === "doctrine" ? '-' : w.speed}</td>
+      </tr>`;
+    }
+  });
+
+  const finalArmyAttack = Math.round(armyBaseAttack * (1 + armyBuffAtkPct / 100));
+  const avgArmySpeed = armyCount > 0 ? Math.round(armyTotalSpeed / armyCount) + armyBuffSpeed : 0;
+
+  const elArmy = document.getElementById("milArmyCount");
+  if (elArmy) {
+    elArmy.textContent = `${armyCount} 師団`;
+    document.getElementById("milArmyAttack").textContent = armyBuffAtkPct > 0 ? `${finalArmyAttack} (+${armyBuffAtkPct}%)` : `${finalArmyAttack}`;
+    document.getElementById("milArmySpeed").textContent = armyBuffSpeed > 0 ? `${avgArmySpeed} (+${armyBuffSpeed})` : `${avgArmySpeed}`;
+
+    const ownedArmyDocs = armyCatalog.filter(w => w.type === "doctrine" && (prod.stockpile[w.id] || 0) > 0);
+    let armyBuffHtml = `<div class="info-box" style="border-color:#4a895b;"><h3 style="color:#6fd18b; margin-top:0;">📜 陸軍戦術・支援枠（全陸軍バフ）</h3>`;
+    if (ownedArmyDocs.length === 0) {
+      armyBuffHtml += `<p class="muted">保有している陸軍戦術教範がありません。「陸軍戦術・国家総動員」系統を研究し生産すると、全陸軍にバフを付与できます。</p>`;
+    } else {
+      armyBuffHtml += `<p class="muted">適用する陸軍戦術を選択（現在適用中: <strong>${activeArmyDoc ? activeArmyDoc.name + " [" + activeArmyDoc.buffDesc + "]" : "なし"}</strong>）</p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+          ${ownedArmyDocs.map(d => `<button class="action ${prod.assignedArmyDoctrineId === d.id ? 'gold' : 'secondary'}" onclick="assignArmyDoctrine('${d.id}')">${d.name} (${d.buffDesc})</button>`).join("")}
+          ${activeArmyDoc ? `<button class="action secondary" onclick="assignArmyDoctrine(null)">外す</button>` : ''}
+        </div>`;
+    }
+    armyBuffHtml += `</div>`;
+    document.getElementById("armyBuffPanel").innerHTML = armyBuffHtml;
+    document.getElementById("armyRoster").innerHTML = `<div class="info-box"><h3>配備済み陸軍師団・部隊一覧</h3>
+      <table><tr><th>師団・部隊名</th><th>保有数</th><th>火力 / 支援効果</th><th>速度</th></tr>
+      ${armyRowsHtml || '<tr><td colspan="4" class="muted">配備されている陸軍部隊がありません。</td></tr>'}</table>
+    </div>`;
   }
 }
 
