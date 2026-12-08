@@ -403,7 +403,8 @@ footer {
     <p class="muted">史実年より前に開発を開始すると先行研究デバフが発生する。研究枠は全分野共通。</p>
     <div style="display:flex; gap:8px; margin-bottom:14px;">
       <button id="tabBtnAir" class="action gold" onclick="switchResearchTab('air')">✈️ 空軍ツリー</button>
-      <button id="tabBtnNavy" class="action secondary" onclick="switchResearchTab('navy')">⚓ 海軍ツリー</button>
+    <button id="tabBtnNavy" class="action secondary" onclick="switchResearchTab('navy')">⚓ 海軍ツリー</button>
+         <button id="tabBtnArmy" class="action secondary" onclick="switchResearchTab('army')">🪖 陸軍ツリー</button>
     </div>
     <div id="researchList"></div>
   </section>
@@ -425,6 +426,17 @@ footer {
 </div>
 
 <div id="page-military" class="page hidden">
+  <section class="panel">
+    <h2>🪖 帝国陸軍・陸軍編成</h2>
+    <div class="cards">
+      <div class="stat"><small>保有師団数</small><strong id="milArmyCount">0 師団</strong></div>
+      <div class="stat"><small>陸軍 総火力（バフ込）</small><strong id="milArmyAttack">0</strong></div>
+      <div class="stat"><small>陸軍 平均速度</small><strong id="milArmySpeed">0</strong></div>
+    </div>
+    <div id="armyBuffPanel" style="margin-top:14px"></div>
+    <div id="armyRoster" style="margin-top:14px"></div>
+  </section>
+
   <section class="panel">
     <h2>🎖️ 軍事概要・空軍編成</h2>
     <div class="cards">
@@ -449,11 +461,11 @@ footer {
 </div>
 
 <div id="page-production" class="page hidden">
-  <section class="panel">
-    <h2>🏭 軍需工場ライン（航空機生産）</h2>
-    <p class="muted">軍需工場の数が多いほど航空機の生産速度が上昇する。</p>
+    <section class="panel">
+    <h2>🏭 軍需工場ライン（航空機・陸軍兵器生産）</h2>
+    <p class="muted">軍需工場の数が多いほど航空機および陸軍部隊の生産速度が上昇する（空軍・陸軍で共有）。</p>
     <div id="productionStatus"></div>
-    <h3 style="margin-top:16px">生産可能な航空機一覧</h3>
+    <h3 style="margin-top:16px">生産可能な航空機・陸軍部隊一覧</h3>
     <div id="productionCatalog"></div>
   </section>
 
@@ -807,8 +819,51 @@ const japaneseNavyTree = [
   { id: "nt_2", branch: "navy", cat: "海軍技術・支援枠", year: 1941, name: "第一航空艦隊・集中運用ドクトリン", days: 55, req: "nt_1", desc: "複数の空母を集中運用し、圧倒的な航空打撃力を発揮する機動部隊戦術。", ship: { type: "doctrine", name: "空母機動部隊戦術", cost: 45, buffAtkPct: 20, buffSpeed: 2, buffDesc: "全艦隊 火力+20% / 速力+2ノット" } },
   { id: "nt_3", branch: "navy", cat: "海軍技術・支援枠", year: 1943, name: "艦載電探・統合防空指揮システム", days: 75, req: "nt_2", desc: "対空・対水上レーダーと直衛戦闘機の管制により艦隊の攻防力が飛躍的に向上。", ship: { type: "doctrine", name: "艦載電探・防空管制", cost: 60, buffAtkPct: 30, buffSpeed: 3, buffDesc: "全艦隊 火力+30% / 速力+3ノット" } }
 ];
+const japaneseArmyTree = [
+  // 歩兵装備・師団編成系統
+  { id: "gi_1", branch: "army", cat: "歩兵装備・師団編成系統", year: 1936, name: "三八式歩兵銃・常設師団編成", days: 25, req: null, desc: "日本陸軍の基幹となる精強な常設歩兵師団。", unit: { type: "division", name: "常設歩兵師団", attack: 22, speed: 12, cost: 20 } },
+  { id: "gi_2", branch: "army", cat: "歩兵装備・師団編成系統", year: 1939, name: "九九式小銃・軽機関銃分隊強化", days: 40, req: "gi_1", desc: "7.7mm弾採用の九九式小銃と軽機関銃で分隊火力を向上。", unit: { type: "division", name: "九九式装備歩兵師団", attack: 36, speed: 13, cost: 26 } },
+  { id: "gi_3", branch: "army", cat: "歩兵装備・師団編成系統", year: 1942, name: "精鋭歩兵師団（重機関銃・擲弾筒集中）", days: 60, req: "gi_2", desc: "九二式重機関銃と八九式重擲弾筒を集中配備した実戦師団。", unit: { type: "division", name: "精鋭歩兵師団", attack: 55, speed: 14, cost: 34 } },
+  { id: "gi_4", branch: "army", cat: "歩兵装備・師団編成系統", year: 1945, name: "四式自動小銃・本土決戦師団編成", days: 85, req: "gi_3", desc: "半自動小銃と対戦車火器を大量配備した決戦歩兵師団。", unit: { type: "division", name: "決戦装備歩兵師団", attack: 78, speed: 15, cost: 42 } },
 
-const allTechTree = [...japaneseAirTree, ...japaneseNavyTree];
+  // 戦車・機甲系統
+  { id: "gt_1", branch: "army", cat: "戦車・機甲系統", year: 1936, name: "八九式中戦車・九五式軽戦車", days: 30, req: null, desc: "歩兵支援と機動偵察を担う初期戦車連隊。", unit: { type: "division", name: "九五式・八九式戦車連隊", attack: 35, speed: 24, cost: 32 } },
+  { id: "gt_2", branch: "army", cat: "戦車・機甲系統", year: 1938, name: "九七式中戦車「チハ」", days: 45, req: "gt_1", desc: "日本陸軍を代表する主力中戦車。新砲塔で対戦車能力も強化。", unit: { type: "division", name: "九七式中戦車連隊", attack: 56, speed: 26, cost: 42 } },
+  { id: "gt_3", branch: "army", cat: "戦車・機甲系統", year: 1942, name: "一式中戦車「チヘ」・三式中戦車「チヌ」", days: 70, req: "gt_2", desc: "75mm戦車砲と強化装甲を備えた本土決戦用中戦車部隊。", unit: { type: "division", name: "三式中戦車師団", attack: 88, speed: 28, cost: 58 } },
+  { id: "gt_4", branch: "army", cat: "戦車・機甲系統", year: 1945, name: "四式中戦車「チト」・五式中戦車「チリ」", days: 105, req: "gt_3", desc: "長砲身75mm砲と重装甲を誇る日本機甲部隊の集大成。", unit: { type: "division", name: "四式・五式重中戦車師団", attack: 130, speed: 30, cost: 80 } },
+
+  // 火砲・野戦砲兵系統
+  { id: "ga_1", branch: "army", cat: "火砲・野戦砲兵系統", year: 1936, name: "九〇式野砲・九一式十糎榴弾砲", days: 25, req: null, desc: "長射程と機動力を兼ね備えた野戦砲兵連隊。", unit: { type: "division", name: "野戦砲兵連隊", attack: 40, speed: 10, cost: 28 } },
+  { id: "ga_2", branch: "army", cat: "火砲・野戦砲兵系統", year: 1939, name: "九六式十五糎榴弾砲", days: 45, req: "ga_1", desc: "高い威力と信頼性で重砲兵の主力となった15cm榴弾砲。", unit: { type: "division", name: "重榴弾砲兵連隊", attack: 64, speed: 9, cost: 38 } },
+  { id: "ga_3", branch: "army", cat: "火砲・野戦砲兵系統", year: 1943, name: "一式機動四十七粍速射砲・自走砲「ホニ」", days: 65, req: "ga_2", desc: "対戦車速射砲と75mm自走砲を組み合わせた機動砲兵部隊。", unit: { type: "division", name: "機動砲兵・ホニ自走砲隊", attack: 92, speed: 18, cost: 50 } },
+  { id: "ga_4", branch: "army", cat: "火砲・野戦砲兵系統", year: 1945, name: "試製四式十五糎自走砲「ホロ」・ロケット砲兵", days: 95, req: "ga_3", desc: "大口径自走榴弾砲と噴進砲による圧倒的制圧火力。", unit: { type: "division", name: "ホロ重自走砲・噴進砲隊", attack: 125, speed: 16, cost: 68 } },
+
+  // 高射砲・野戦防空系統
+  { id: "gaa_1", branch: "army", cat: "高射砲・野戦防空系統", year: 1936, name: "八八式七糎野戦高射砲", days: 25, req: null, desc: "対空・対地の両用が可能な日本陸軍の主力野戦高射砲。", unit: { type: "division", name: "野戦高射砲大隊", attack: 32, speed: 11, cost: 24 } },
+  { id: "gaa_2", branch: "army", cat: "高射砲・野戦防空系統", year: 1940, name: "九九式八糎高射砲・対空機関砲分隊", days: 45, req: "gaa_1", desc: "射高と初速を高めた88mm高射砲と20mm機関砲による防空網。", unit: { type: "division", name: "八糎高射砲連隊", attack: 52, speed: 12, cost: 34 } },
+  { id: "gaa_3", branch: "army", cat: "高射砲・野戦防空系統", year: 1943, name: "三式十二糎高射砲", days: 70, req: "gaa_2", desc: "成層圏を飛ぶ大型爆撃機をも撃墜可能な超重高射砲。", unit: { type: "division", name: "三式十二糎高射砲連隊", attack: 80, speed: 10, cost: 48 } },
+  { id: "gaa_4", branch: "army", cat: "高射砲・野戦防空系統", year: 1945, name: "五式十五糎高射砲・高射レーダー連動管制", days: 100, req: "gaa_3", desc: "電探連動の射撃管制と15cm巨砲による究極の本土防空陣地。", unit: { type: "division", name: "五式十五糎高射砲隊", attack: 115, speed: 10, cost: 65 } },
+
+  // 機械化・自動車化歩兵系統
+  { id: "gm_1", branch: "army", cat: "機械化・自動車化歩兵系統", year: 1937, name: "自動車化歩兵連隊（九四式六輪自動貨車）", days: 30, req: null, desc: "軍用トラックによる高い戦略機動力を備えた自動車化歩兵。", unit: { type: "division", name: "自動車化歩兵連隊", attack: 32, speed: 34, cost: 28 } },
+  { id: "gm_2", branch: "army", cat: "機械化・自動車化歩兵系統", year: 1941, name: "一式半装軌装甲兵車「ホハ」", days: 55, req: "gm_1", desc: "不整地走破性と装甲防御を兼ね備えたハーフトラック機械化歩兵。", unit: { type: "division", name: "機械化歩兵連隊（ホハ装備）", attack: 58, speed: 38, cost: 40 } },
+  { id: "gm_3", branch: "army", cat: "機械化・自動車化歩兵系統", year: 1944, name: "一式装甲兵車「ホキ」・独立混成機甲旅団", days: 85, req: "gm_2", desc: "全装軌装甲兵車と戦車を統合した高速機甲歩兵旅団。", unit: { type: "division", name: "独立機甲歩兵旅団", attack: 90, speed: 42, cost: 55 } },
+
+  // 特殊作戦・空挺・陸戦隊系統
+  { id: "gs_1", branch: "army", cat: "特殊作戦・空挺・陸戦隊系統", year: 1938, name: "特別陸戦隊・上陸用舟艇「大発動艇」", days: 35, req: null, desc: "敵前上陸作戦や島嶼防衛を担う精鋭水陸両用部隊。", unit: { type: "division", name: "海軍特別陸戦隊", attack: 45, speed: 18, cost: 30 } },
+  { id: "gs_2", branch: "army", cat: "特殊作戦・空挺・陸戦隊系統", year: 1941, name: "挺進連隊（空挺部隊・一〇〇式機関短銃）", days: 55, req: "gs_1", desc: "落下傘降下により敵後方要衝を奇襲占領する精鋭空挺連隊。", unit: { type: "division", name: "第一挺進団（空挺部隊）", attack: 68, speed: 32, cost: 42 } },
+  { id: "gs_3", branch: "army", cat: "特殊作戦・空挺・陸戦隊系統", year: 1944, name: "義烈空挺隊・夜間挺進奇襲部隊", days: 80, req: "gs_2", desc: "強行着陸と夜間斬り込み戦術を極めた特殊奇襲コマンド部隊。", unit: { type: "division", name: "義烈空挺特別隊", attack: 98, speed: 36, cost: 56 } },
+
+  // 陸軍戦術・国家総動員（全体バフ ＋ 工業・生産ボーナス）
+  { id: "gd_1", branch: "army", cat: "陸軍戦術・国家総動員", year: 1936, name: "夜襲・白兵突撃ドクトリン", days: 30, req: null, desc: "夜間機動と白兵戦術により全陸軍部隊の戦闘効率を引き上げる。", unit: { type: "doctrine", name: "夜襲・白兵戦術教範", cost: 25, buffAtkPct: 8, buffSpeed: 1, buffDesc: "全陸軍 火力+8% / 速度+1" } },
+  { id: "gd_2", branch: "army", cat: "陸軍戦術・国家総動員", year: 1938, name: "軍需兵器規格化・陸軍造兵廠の拡充", days: 50, req: "gd_1", desc: "兵器の規格統一と造兵廠の拡張により工業力と軍需生産能力を強化する。", bonusIndustry: 2, bonusMilFactory: 1, unit: null },
+  { id: "gd_3", branch: "army", cat: "陸軍戦術・国家総動員", year: 1941, name: "工兵・野戦兵站輸送網の整備", days: 55, req: "gd_2", desc: "架橋・築城能力と前線補給網を強化し全陸軍の継戦・機動力を高める。", unit: { type: "doctrine", name: "野戦工兵・兵站支援網", cost: 40, buffAtkPct: 15, buffSpeed: 2, buffDesc: "全陸軍 火力+15% / 速度+2" } },
+  { id: "gd_4", branch: "army", cat: "陸軍戦術・国家総動員", year: 1943, name: "国家総動員・本土決戦生産体制", days: 75, req: "gd_3", desc: "国家の総力を挙げた軍需増産体制を確立し、工業力と軍需工場を大幅増設する。", bonusIndustry: 3, bonusMilFactory: 2, unit: null },
+  { id: "gd_5", branch: "army", cat: "陸軍戦術・国家総動員", year: 1944, name: "縦深複郭陣地・対戦車肉薄戦術", days: 80, req: "gd_4", desc: "地下陣地網と対戦車肉薄攻撃を統合した粘り強い防衛・反撃ドクトリン。", unit: { type: "doctrine", name: "縦深陣地・対戦車戦術", cost: 55, buffAtkPct: 25, buffSpeed: 3, buffDesc: "全陸軍 火力+25% / 速度+3" } }
+];
+
+const allTechTree = [...japaneseAirTree, ...japaneseNavyTree, ...japaneseArmyTree];
+
 
 // ===================================
 // 6. 研究枠（3〜5枠）＆先行研究デバフ
@@ -818,12 +873,15 @@ function switchResearchTab(tab) {
   gameState.researchTab = tab;
   const btnAir = document.getElementById("tabBtnAir");
   const btnNavy = document.getElementById("tabBtnNavy");
-  if (btnAir && btnNavy) {
+  const btnArmy = document.getElementById("tabBtnArmy");
+  if (btnAir && btnNavy && btnArmy) {
     btnAir.className = tab === "air" ? "action gold" : "action secondary";
     btnNavy.className = tab === "navy" ? "action gold" : "action secondary";
+    btnArmy.className = tab === "army" ? "action gold" : "action secondary";
   }
   renderResearch();
 }
+
 
 function getResearchState() {
   if (!gameState.research) {
@@ -937,15 +995,22 @@ function updateResearchProgress() {
     const penalty = getAheadPenaltyInfo(item);
     slot.progress += penalty.dailyRate;
 
-    if (slot.progress >= item.days) {
+        if (slot.progress >= item.days) {
       st.completed.push(item.id);
       if (item.bonusIndustry) getPlayer().industry += item.bonusIndustry;
+      if (item.bonusMilFactory) getPlayer().milFactory = (getPlayer().milFactory || 5) + item.bonusMilFactory;
       let msg = `【研究完了】「${item.name}」が完了した。`;
       if (item.weapon) msg = `【開発完了】「${item.name}」が完成！「${item.weapon.name}」が軍需工場で生産可能になった。`;
       if (item.ship) msg = `【開発完了】「${item.name}」が完成！「${item.ship.name}」が造船所で建造可能になった。`;
-      if (item.bonusIndustry) msg = `【研究完了】「${item.name}」が完了した（工業力 +${item.bonusIndustry}）。`;
+      if (item.unit) msg = `【開発完了】「${item.name}」が完成！「${item.unit.name}」が軍需工場で編成可能になった。`;
+      if (item.bonusIndustry && item.bonusMilFactory) {
+        msg = `【研究完了】「${item.name}」が完了した（工業力 +${item.bonusIndustry} / 軍需工場 +${item.bonusMilFactory}）。`;
+      } else if (item.bonusIndustry) {
+        msg = `【研究完了】「${item.name}」が完了した（工業力 +${item.bonusIndustry}）。`;
+      }
       addLog(msg);
     } else {
+
       remainingSlots.push(slot);
     }
   });
@@ -978,7 +1043,8 @@ function renderResearch() {
       const penalty = getAheadPenaltyInfo(item);
       const pct = Math.min(100, Math.floor((slot.progress / item.days) * 100));
       const remDays = Math.ceil((item.days - slot.progress) * penalty.multiplier);
-      const tag = item.branch === "navy" ? "⚓" : "✈️";
+            const tag = item.branch === "navy" ? "⚓" : item.branch === "army" ? "🪖" : "✈️";
+
       slotsHtml += `
         <div style="background:#14202b; border:1px solid var(--gold); border-radius:4px; padding:8px;">
           <div style="font-size:11px; color:var(--gold);">研究枠 ${i + 1}：稼働中 ${tag}</div>
@@ -995,13 +1061,16 @@ function renderResearch() {
     }
   }
   slotsHtml += `</div></div>`;
-
-  const treeData = currentTab === "navy" ? japaneseNavyTree : japaneseAirTree;
+  const treeData = currentTab === "navy" ? japaneseNavyTree : currentTab === "army" ? japaneseArmyTree : japaneseAirTree;
   const categories = currentTab === "navy"
     ? ["戦艦系統", "正規空母系統", "軽空母系統", "巡洋艦系統", "駆逐艦系統", "潜水艦系統", "海軍技術・支援枠"]
+    : currentTab === "army"
+    ? ["歩兵装備・師団編成系統", "戦車・機甲系統", "火砲・野戦砲兵系統", "高射砲・野戦防空系統", "機械化・自動車化歩兵系統", "特殊作戦・空挺・陸戦隊系統", "陸軍戦術・国家総動員"]
     : ["艦上戦闘機系統", "局地迎撃機系統", "陸軍戦闘機系統", "艦上爆撃・艦上攻撃機系統", "陸上攻撃・重爆撃機系統", "次世代エンジン・ジェット系統", "偵察・哨戒機系統"];
 
-  const icon = currentTab === "navy" ? "⚓" : "✈️";
+  const icon = currentTab === "navy" ? "⚓" : currentTab === "army" ? "🪖" : "✈️";
+
+  
 
   const treeHtml = categories.map(cat => {
     const items = treeData.filter(t => t.cat === cat);
@@ -1028,7 +1097,7 @@ function renderResearch() {
         statusText = `<span class="muted">🔒 前提：「${reqItem ? reqItem.name : ""}」</span>`;
       }
 
-      let specHtml = "";
+            let specHtml = "";
       if (item.branch === "air") {
         if (!item.weapon) {
           specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">効果：工業力 +${item.bonusIndustry} / ジェット機開発解放</div>`;
@@ -1037,6 +1106,14 @@ function renderResearch() {
         } else {
           specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">解放機体：${item.weapon.name}（⚔️攻撃力 ${item.weapon.attack} / 💨速度 ${item.weapon.speed} / コスト ${item.weapon.cost}）</div>`;
         }
+      } else if (item.branch === "army") {
+        if (!item.unit) {
+          specHtml = `<div style="font-size:12px; color:#6fd18b; margin-top:4px;">国家ボーナス：工業力 +${item.bonusIndustry} / 軍需工場 +${item.bonusMilFactory}</div>`;
+        } else if (item.unit.type === "doctrine") {
+          specHtml = `<div style="font-size:12px; color:#6fd18b; margin-top:4px;">陸軍戦術バフ：${item.unit.name}（適用時：${item.unit.buffDesc} / コスト ${item.unit.cost}）</div>`;
+        } else {
+          specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">編成解放：${item.unit.name}（⚔️火力 ${item.unit.attack} / 🏃速度 ${item.unit.speed} / 生産コスト ${item.unit.cost}）</div>`;
+        }
       } else {
         if (item.ship.type === "doctrine") {
           specHtml = `<div style="font-size:12px; color:#6fd18b; margin-top:4px;">艦隊支援バフ：${item.ship.name}（編成時：${item.ship.buffDesc} / コスト ${item.ship.cost}）</div>`;
@@ -1044,6 +1121,7 @@ function renderResearch() {
           specHtml = `<div style="font-size:12px; color:#8ec5fc; margin-top:4px;">建造解放：${item.ship.name}（🔥火力 ${item.ship.attack} / ⚓速力 ${item.ship.speed}ノット / 建造コスト ${item.ship.cost}）</div>`;
         }
       }
+
 
            return ` <div class="info-box" style="margin-bottom:8px; ${!isUnlocked && !isDone ? 'opacity:0.58;' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -1071,14 +1149,23 @@ function renderResearch() {
 // ===================================
 
 function getWeaponCatalog() {
-  const baseWeapons = [{ id: "w_init", type: "combat", name: "九五式艦上戦闘機隊（初期装備）", reqTech: null, attack: 14, speed: 32, cost: 20 }];
+  const baseWeapons = [
+    { id: "w_init", branch: "air", type: "combat", name: "九五式艦上戦闘機（初期装備）", reqTech: null, attack: 18, speed: 340, cost: 25 },
+    { id: "a_init", branch: "army", type: "division", name: "歩兵師団（初期編成）", reqTech: null, attack: 18, speed: 12, cost: 18 }
+  ];
   const techWeapons = japaneseAirTree.filter(t => t.weapon !== null).map(t => ({
-    id: "w_" + t.id, type: t.weapon.type, name: t.weapon.name, reqTech: t.id,
+    id: "w_" + t.id, branch: "air", type: t.weapon.type, name: t.weapon.name, reqTech: t.id,
     attack: t.weapon.attack || 0, speed: t.weapon.speed, cost: t.weapon.cost,
     buffAtkPct: t.weapon.buffAtkPct || 0, buffSpeed: t.weapon.buffSpeed || 0, buffDesc: t.weapon.buffDesc || ""
   }));
-  return [...baseWeapons, ...techWeapons];
+  const techArmy = japaneseArmyTree.filter(t => t.unit !== null).map(t => ({
+    id: "a_" + t.id, branch: "army", type: t.unit.type, name: t.unit.name, reqTech: t.id,
+    attack: t.unit.attack || 0, speed: t.unit.speed || 0, cost: t.unit.cost,
+    buffAtkPct: t.unit.buffAtkPct || 0, buffSpeed: t.unit.buffSpeed || 0, buffDesc: t.unit.buffDesc || ""
+  }));
+  return [...baseWeapons, ...techWeapons, ...techArmy];
 }
+
 
 function getShipCatalog() {
   const baseShips = [{ id: "s_init", type: "warship", name: "睦月型駆逐艦（初期艦隊）", reqTech: null, attack: 20, speed: 37, cost: 18 }];
@@ -1092,8 +1179,9 @@ function getShipCatalog() {
 
 function getProductionState() {
   if (!gameState.production || !Array.isArray(gameState.production.lines)) {
-    gameState.production = { lines: [], stockpile: { w_init: 2 }, assignedReconId: null };
+    gameState.production = { lines: [], stockpile: { w_init: 2, a_init: 2 }, assignedReconId: null, assignedArmyDoctrineId: null };
   }
+  if (!gameState.production.stockpile) gameState.production.stockpile = { w_init: 2, a_init: 2 };
   return gameState.production;
 }
 
@@ -1200,6 +1288,15 @@ function assignReconUnit(weaponId) {
   addLog(recon ? "空軍編成の偵察支援に「" + recon.name + "」を組み込んだ（" + recon.buffDesc + "）。" : "空軍編成から偵察機を外した。");
   renderMilitary();
 }
+function assignArmyDoctrine(weaponId) {
+  const prod = getProductionState();
+  if (weaponId && (prod.stockpile[weaponId] || 0) <= 0) return;
+  prod.assignedArmyDoctrineId = weaponId || null;
+  const doc = getWeaponCatalog().find(w => w.id === weaponId);
+  addLog(doc ? "陸軍編成の戦術支援に「" + doc.name + "」を適用した（" + doc.buffDesc + "）。" : "陸軍戦術支援を外した。");
+  renderMilitary();
+}
+
 
 function assignNavyDoctrine(shipId) {
   const nprod = getNavalProductionState();
