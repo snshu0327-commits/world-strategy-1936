@@ -968,9 +968,32 @@ function createFactoryTrade(partnerCode, resourceKey, payType) {
     convoys: 2,
     daysLeft: null
   });
+
+  // ★追加：貸し出し後に生産ラインの割り当てが有効数を超えていたら1つ減らす
+  const newCap = getEffectiveCapacities();
+  if (payType === "milFactory" && getUsedMilFactories() > newCap.milFactory) {
+    const lines = getProductionState().lines;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].factories > 0) {
+        lines[i].factories -= 1;
+        break;
+      }
+    }
+  }
+  if (payType === "dockyard" && getUsedDockyards() > newCap.dockyard) {
+    const lines = getNavalProductionState().lines;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].dockyards > 0) {
+        lines[i].dockyards -= 1;
+        break;
+      }
+    }
+  }
+
   addLog(`🚢 ${partner.name}と貿易契約を締結！対価「${payNames[payType]}」で「${resNames[resourceKey]} +8」を輸入開始。`);
   updateUI();
 }
+
 
 function createWeaponBarterTrade(partnerCode, resourceKey) {
   const partner = countries[partnerCode];
@@ -1713,78 +1736,87 @@ function renderProduction() {
   const prod = getProductionState();
   const researchState = getResearchState();
   const catalog = getWeaponCatalog();
-  const totalFactories = getPlayer().milFactory || 5;
+
+  const cap = getEffectiveCapacities();
+  const totalFactories = cap.milFactory;
   const usedFactories = getUsedMilFactories();
   const freeFactories = totalFactories - usedFactories;
+  const mult = getProdSpeedMultiplier();
+  const effPct = Math.round(mult * 100);
+  const effColor = effPct < 100 ? "#ff6b6b" : effPct > 100 ? "#6fd18b" : "var(--text)";
 
-  let linesHtml = '<div class="info-box" style="border-color: var(--gold);">' +
-    '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
-      '<h3 style="margin:0; color:var(--gold);">🏭 軍需工場 割り当て状況（使用中：' + usedFactories + ' / ' + totalFactories + ' 工場）</h3>' +
-      '<span style="color:' + (freeFactories > 0 ? '#6fd18b' : 'var(--muted)') + '; font-weight:bold;">空き工場：' + freeFactories + '</span>' +
-    '</div>';
+  let linesHtml = `<div class="info-box" style="border-color: var(--gold);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+      <h3 style="margin:0; color:var(--gold);">🏭 軍需工場 割り当て状況（使用中：${usedFactories} / ${totalFactories} 工場）</h3>
+      <div>
+        <span style="margin-right:12px; font-size:13px;">生産効率：<strong style="color:${effColor};">${effPct}%</strong></span>
+        <span style="color:${freeFactories > 0 ? '#6fd18b' : 'var(--muted)'}; font-weight:bold;">空き工場：${freeFactories}</span>
+      </div>
+    </div>`;
 
   if (prod.lines.length === 0) {
-    linesHtml += '<p class="muted" style="margin:0;">稼働中の生産ラインがありません。下の一覧から「生産ラインを追加」してください。</p>';
+    linesHtml += `<p class="muted" style="margin:0;">稼働中の生産ラインがありません。下の一覧から「生産ラインを追加」してください。</p>`;
   } else {
     linesHtml += prod.lines.map(line => {
       const w = catalog.find(item => item.id === line.weaponId);
       if (!w) return "";
       const pct = Math.min(100, Math.floor((line.progress / w.cost) * 100));
-      const dailySpeed = (line.factories * 0.4).toFixed(1);
-      const remDays = line.factories > 0 ? Math.ceil((w.cost - line.progress) / (line.factories * 0.4)) + "日" : "停止中";
+      const actualSpeed = line.factories * 0.4 * mult;
+      const dailySpeed = actualSpeed.toFixed(2);
+      const remDays = line.factories > 0 ? Math.ceil((w.cost - line.progress) / actualSpeed) + "日" : "停止中";
 
-      return '<div style="background:#14202b; border:1px solid var(--border); border-radius:4px; padding:10px; margin-bottom:8px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-          '<div>' +
-            '<strong>' + w.name + '</strong>' +
-            '<div class="muted" style="font-size:12px;">割当：<strong>' + line.factories + ' 工場</strong>（速度 ' + dailySpeed + '/日）｜ 進捗：' + Math.floor(line.progress) + ' / ' + w.cost + '（' + pct + '%・残り約' + remDays + '）</div>' +
-          '</div>' +
-          '<div style="display:flex; align-items:center; gap:5px;">' +
-            '<button class="action secondary" style="padding:4px 10px;" onclick="adjustAirFactory(\'' + w.id + '\', -1)" ' + (line.factories <= 0 ? "disabled" : "") + '>－</button>' +
-            '<span style="min-width:24px; text-align:center; font-weight:bold;">' + line.factories + '</span>' +
-            '<button class="action" style="padding:4px 10px;" onclick="adjustAirFactory(\'' + w.id + '\', 1)" ' + (freeFactories <= 0 ? "disabled" : "") + '>＋</button>' +
-            '<button class="action secondary" style="padding:4px 8px; margin-left:6px; font-size:12px;" onclick="removeAirProductionLine(\'' + w.id + '\')">ライン閉鎖</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="progress"><span style="width:' + pct + '%"></span></div>' +
-      '</div>';
+      return `<div style="background:#14202b; border:1px solid var(--border); border-radius:4px; padding:10px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>${w.name}</strong>
+            <div class="muted" style="font-size:12px;">割当：<strong>${line.factories} 工場</strong>（実効速度 ${dailySpeed}/日）｜ 進捗：${Math.floor(line.progress)} / ${w.cost}（${pct}%・残り約${remDays}）</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <button class="action secondary" style="padding:4px 10px;" onclick="adjustAirFactory('${w.id}', -1)" ${line.factories <= 0 ? "disabled" : ""}>－</button>
+            <span style="min-width:24px; text-align:center; font-weight:bold;">${line.factories}</span>
+            <button class="action" style="padding:4px 10px;" onclick="adjustAirFactory('${w.id}', 1)" ${freeFactories <= 0 ? "disabled" : ""}>＋</button>
+            <button class="action secondary" style="padding:4px 8px; margin-left:6px; font-size:12px;" onclick="removeAirProductionLine('${w.id}')">ライン閉鎖</button>
+          </div>
+        </div>
+        <div class="progress"><span style="width:${pct}%"></span></div>
+      </div>`;
     }).join("");
   }
-  linesHtml += '</div>';
+  linesHtml += `</div>`;
   statusEl.innerHTML = linesHtml;
 
   catalogEl.innerHTML = catalog.map(w => {
     const isUnlocked = !w.reqTech || researchState.completed.includes(w.reqTech);
     const activeLine = prod.lines.find(l => l.weaponId === w.id);
     const owned = prod.stockpile[w.id] || 0;
-    const actionBtn = !isUnlocked ? '<span class="muted" style="font-size:12px;">🔒 未開発</span>'
-      : activeLine ? '<span style="color:var(--gold); font-weight:bold;">⚙️ ライン稼働中（' + activeLine.factories + '工場）</span>'
-      : '<button class="action" onclick="addAirProductionLine(\'' + w.id + '\')">＋ 生産ラインを追加</button>';
-        const isArmy = w.branch === "army";
+    const actionBtn = !isUnlocked ? `<span class="muted" style="font-size:12px;">🔒 未開発</span>`
+      : activeLine ? `<span style="color:var(--gold); font-weight:bold;">⚙️ ライン稼働中（${activeLine.factories}工場）</span>`
+      : `<button class="action" onclick="addAirProductionLine('${w.id}')">＋ 生産ラインを追加</button>`;
+    const isArmy = w.branch === "army";
     const isBuff = w.type === "recon" || w.type === "doctrine";
     const unitLabel = w.type === "doctrine" ? "式" : isArmy ? "師団" : "隊";
     let specLine = "";
     if (w.type === "recon") {
-      specLine = '🔭 編成バフ: <strong>' + w.buffDesc + '</strong> ｜ 💨 速度: <strong>' + w.speed + '</strong> ｜ 🏭 コスト: ' + w.cost;
+      specLine = `🔭 編成バフ: <strong>${w.buffDesc}</strong> ｜ 💨 速度: <strong>${w.speed}</strong> ｜ 🏭 コスト: ${w.cost}`;
     } else if (w.type === "doctrine") {
-      specLine = '📜 戦術バフ: <strong>' + w.buffDesc + '</strong> ｜ 🏭 コスト: ' + w.cost;
+      specLine = `📜 戦術バフ: <strong>${w.buffDesc}</strong> ｜ 🏭 コスト: ${w.cost}`;
     } else if (isArmy) {
-      specLine = '⚔️ 火力: <strong>' + w.attack + '</strong> ｜ 🏃 速度: <strong>' + w.speed + '</strong> ｜ 🏭 コスト: ' + w.cost;
+      specLine = `⚔️ 火力: <strong>${w.attack}</strong> ｜ 🏃 速度: <strong>${w.speed}</strong> ｜ 🏭 コスト: ${w.cost}`;
     } else {
-      specLine = '⚔️ 攻撃力: <strong>' + w.attack + '</strong> ｜ 💨 速度: <strong>' + w.speed + '</strong> ｜ 🏭 コスト: ' + w.cost;
+      specLine = `⚔️ 攻撃力: <strong>${w.attack}</strong> ｜ 💨 速度: <strong>${w.speed}</strong> ｜ 🏭 コスト: ${w.cost}`;
     }
 
-    return '<div class="info-box" style="margin-bottom:8px; ' + (!isUnlocked ? 'opacity:0.52;' : '') + '">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-        '<div><strong>' + (isArmy ? '🪖 ' : '✈️ ') + w.name + '</strong> <span class="muted">(配備数: ' + owned + unitLabel + ')</span>' +
-          '<div style="font-size:12px; margin-top:4px; color:' + (isBuff ? '#6fd18b' : '#8ec5fc') + ';">' + specLine + '</div>' +
-        '</div>' +
-        '<div>' + actionBtn + '</div>' +
-      '</div>' +
-    '</div>';
-
+    return `<div class="info-box" style="margin-bottom:8px; ${!isUnlocked ? 'opacity:0.52;' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div><strong>${isArmy ? '🪖 ' : '✈️ '}${w.name}</strong> <span class="muted">(配備数: ${owned}${unitLabel})</span>
+          <div style="font-size:12px; margin-top:4px; color:${isBuff ? '#6fd18b' : '#8ec5fc'};">${specLine}</div>
+        </div>
+        <div>${actionBtn}</div>
+      </div>
+    </div>`;
   }).join("");
 }
+
 
 function renderNavalProduction() {
   const statusEl = document.getElementById("navalProductionStatus");
@@ -1794,44 +1826,53 @@ function renderNavalProduction() {
   const nprod = getNavalProductionState();
   const researchState = getResearchState();
   const catalog = getShipCatalog();
-  const totalDockyards = getPlayer().dockyard || 4;
+
+  const cap = getEffectiveCapacities();
+  const totalDockyards = cap.dockyard;
   const usedDockyards = getUsedDockyards();
   const freeDockyards = totalDockyards - usedDockyards;
+  const mult = getProdSpeedMultiplier();
+  const effPct = Math.round(mult * 100);
+  const effColor = effPct < 100 ? "#ff6b6b" : effPct > 100 ? "#6fd18b" : "var(--text)";
 
-  let linesHtml = '<div class="info-box" style="border-color: var(--gold);">' +
-    '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
-      '<h3 style="margin:0; color:var(--gold);">⚓ 造船所 割り当て状況（使用中：' + usedDockyards + ' / ' + totalDockyards + ' 造船所）</h3>' +
-      '<span style="color:' + (freeDockyards > 0 ? '#6fd18b' : 'var(--muted)') + '; font-weight:bold;">空き造船所：' + freeDockyards + '</span>' +
-    '</div>';
+  let linesHtml = `<div class="info-box" style="border-color: var(--gold);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+      <h3 style="margin:0; color:var(--gold);">⚓ 造船所 割り当て状況（使用中：${usedDockyards} / ${totalDockyards} 造船所）</h3>
+      <div>
+        <span style="margin-right:12px; font-size:13px;">建造効率：<strong style="color:${effColor};">${effPct}%</strong></span>
+        <span style="color:${freeDockyards > 0 ? '#6fd18b' : 'var(--muted)'}; font-weight:bold;">空き造船所：${freeDockyards}</span>
+      </div>
+    </div>`;
 
   if (nprod.lines.length === 0) {
-    linesHtml += '<p class="muted" style="margin:0;">稼働中の建造ラインがありません。下の一覧から「建造ラインを追加」してください。</p>';
+    linesHtml += `<p class="muted" style="margin:0;">稼働中の建造ラインがありません。下の一覧から「建造ラインを追加」してください。</p>`;
   } else {
     linesHtml += nprod.lines.map(line => {
       const s = catalog.find(item => item.id === line.shipId);
       if (!s) return "";
       const pct = Math.min(100, Math.floor((line.progress / s.cost) * 100));
-      const dailySpeed = (line.dockyards * 0.5).toFixed(2);
-      const remDays = line.dockyards > 0 ? Math.ceil((s.cost - line.progress) / (line.dockyards * 0.5)) + "日" : "停止中";
+      const actualSpeed = line.dockyards * 0.5 * mult;
+      const dailySpeed = actualSpeed.toFixed(2);
+      const remDays = line.dockyards > 0 ? Math.ceil((s.cost - line.progress) / actualSpeed) + "日" : "停止中";
 
-      return '<div style="background:#14202b; border:1px solid var(--border); border-radius:4px; padding:10px; margin-bottom:8px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-          '<div>' +
-            '<strong>' + s.name + '</strong>' +
-            '<div class="muted" style="font-size:12px;">割当：<strong>' + line.dockyards + ' 造船所</strong>（速度 ' + dailySpeed + '/日）｜ 進捗：' + Math.floor(line.progress) + ' / ' + s.cost + '（' + pct + '%・残り約' + remDays + '）</div>' +
-          '</div>' +
-          '<div style="display:flex; align-items:center; gap:5px;">' +
-            '<button class="action secondary" style="padding:4px 10px;" onclick="adjustNavalDockyard(\'' + s.id + '\', -1)" ' + (line.dockyards <= 0 ? "disabled" : "") + '>－</button>' +
-            '<span style="min-width:24px; text-align:center; font-weight:bold;">' + line.dockyards + '</span>' +
-            '<button class="action" style="padding:4px 10px;" onclick="adjustNavalDockyard(\'' + s.id + '\', 1)" ' + (freeDockyards <= 0 ? "disabled" : "") + '>＋</button>' +
-            '<button class="action secondary" style="padding:4px 8px; margin-left:6px; font-size:12px;" onclick="removeNavalProductionLine(\'' + s.id + '\')">ライン閉鎖</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="progress"><span style="width:' + pct + '%"></span></div>' +
-      '</div>';
+      return `<div style="background:#14202b; border:1px solid var(--border); border-radius:4px; padding:10px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>${s.name}</strong>
+            <div class="muted" style="font-size:12px;">割当：<strong>${line.dockyards} 造船所</strong>（実効速度 ${dailySpeed}/日）｜ 進捗：${Math.floor(line.progress)} / ${s.cost}（${pct}%・残り約${remDays}）</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <button class="action secondary" style="padding:4px 10px;" onclick="adjustNavalDockyard('${s.id}', -1)" ${line.dockyards <= 0 ? "disabled" : ""}>－</button>
+            <span style="min-width:24px; text-align:center; font-weight:bold;">${line.dockyards}</span>
+            <button class="action" style="padding:4px 10px;" onclick="adjustNavalDockyard('${s.id}', 1)" ${freeDockyards <= 0 ? "disabled" : ""}>＋</button>
+            <button class="action secondary" style="padding:4px 8px; margin-left:6px; font-size:12px;" onclick="removeNavalProductionLine('${s.id}')">ライン閉鎖</button>
+          </div>
+        </div>
+        <div class="progress"><span style="width:${pct}%"></span></div>
+      </div>`;
     }).join("");
   }
-  linesHtml += '</div>';
+  linesHtml += `</div>`;
   statusEl.innerHTML = linesHtml;
 
   catalogEl.innerHTML = catalog.map(s => {
@@ -1839,23 +1880,24 @@ function renderNavalProduction() {
     const activeLine = nprod.lines.find(l => l.shipId === s.id);
     const owned = nprod.stockpile[s.id] || 0;
     const unitLabel = s.type === "doctrine" ? "式" : "隻";
-    const actionBtn = !isUnlocked ? '<span class="muted" style="font-size:12px;">🔒 未開発</span>'
-      : activeLine ? '<span style="color:var(--gold); font-weight:bold;">⚓ ライン稼働中（' + activeLine.dockyards + '造船所）</span>'
-      : '<button class="action" onclick="addNavalProductionLine(\'' + s.id + '\')">＋ 建造ラインを追加</button>';
+    const actionBtn = !isUnlocked ? `<span class="muted" style="font-size:12px;">🔒 未開発</span>`
+      : activeLine ? `<span style="color:var(--gold); font-weight:bold;">⚓ ライン稼働中（${activeLine.dockyards}造船所）</span>`
+      : `<button class="action" onclick="addNavalProductionLine('${s.id}')">＋ 建造ラインを追加</button>`;
     const specLine = s.type === "doctrine"
-      ? '🔱 艦隊バフ：<strong>' + s.buffDesc + '</strong> ｜ ⚓ 建造コスト：' + s.cost
-      : '🔥 火力：<strong>' + s.attack + '</strong> ｜ ⚓ 速力：<strong>' + s.speed + 'ノット</strong> ｜ ⚓ 建造コスト：' + s.cost;
+      ? `🔱 艦隊バフ: <strong>${s.buffDesc}</strong> ｜ ⚓ 建造コスト: ${s.cost}`
+      : `🔥 火力: <strong>${s.attack}</strong> ｜ ⚓ 速力: <strong>${s.speed}ノット</strong> ｜ ⚓ 建造コスト: ${s.cost}`;
 
-    return '<div class="info-box" style="margin-bottom:8px; ' + (!isUnlocked ? 'opacity:0.52;' : '') + '">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-        '<div><strong>' + s.name + '</strong> <span class="muted">（保有数：' + owned + unitLabel + '）</span>' +
-          '<div style="font-size:12px; margin-top:4px; color:' + (s.type === 'doctrine' ? '#6fd18b' : '#8ec5fc') + ';">' + specLine + '</div>' +
-        '</div>' +
-        '<div>' + actionBtn + '</div>' +
-      '</div>' +
-    '</div>';
+    return `<div class="info-box" style="margin-bottom:8px; ${!isUnlocked ? 'opacity:0.52;' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div><strong>${s.name}</strong> <span class="muted">（保有数：${owned}${unitLabel}）</span>
+          <div style="font-size:12px; margin-top:4px; color:${s.type === 'doctrine' ? '#6fd18b' : '#8ec5fc'};">${specLine}</div>
+        </div>
+        <div>${actionBtn}</div>
+      </div>
+    </div>`;
   }).join("");
 }
+
 
 
 function renderMilitary() {
