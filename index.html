@@ -540,18 +540,25 @@ WORLD STRATEGY 1936 · Historical Grand Strategy Project
 
 <script>
 // ===================================
-// 1. 国家データ（日本専用プレイ）
+// 1. 国家データ・初期資源・外交関係値（日本専用プレイ）
 // ===================================
 
 const countries = {
-  JAP: { name: "日本", capital: "東京", industry: 50, milFactory: 5, dockyard: 4, stability: 70, politicalPower: 100, money: 500, player: true },
-  GER: { name: "ドイツ", capital: "ベルリン", industry: 60, milFactory: 8, dockyard: 4, stability: 65, politicalPower: 80, money: 600, player: false },
-  ENG: { name: "イギリス", capital: "ロンドン", industry: 85, milFactory: 7, dockyard: 10, stability: 80, politicalPower: 90, money: 900, player: false },
-  FRA: { name: "フランス", capital: "パリ", industry: 65, milFactory: 6, dockyard: 5, stability: 70, politicalPower: 75, money: 700, player: false },
-  USA: { name: "アメリカ", capital: "ワシントン", industry: 100, milFactory: 10, dockyard: 10, stability: 85, politicalPower: 100, money: 1200, player: false },
-  SOV: { name: "ソ連", capital: "モスクワ", industry: 75, milFactory: 9, dockyard: 3, stability: 65, politicalPower: 90, money: 700, player: false },
-  CHI: { name: "中国", capital: "南京", industry: 25, milFactory: 2, dockyard: 1, stability: 45, politicalPower: 50, money: 250, player: false },
-  ITA: { name: "イタリア", capital: "ローマ", industry: 40, milFactory: 4, dockyard: 5, stability: 65, politicalPower: 70, money: 400, player: false }
+  JAP: { name: "日本", capital: "東京", industry: 50, milFactory: 5, dockyard: 4, stability: 70, politicalPower: 100, money: 500, player: true, relation: 100, resources: { oil: 2, steel: 8, aluminum: 2, rubber: 0 } },
+  GER: { name: "ドイツ", capital: "ベルリン", industry: 60, milFactory: 8, dockyard: 4, stability: 65, politicalPower: 80, money: 600, player: false, relation: 25, resources: { oil: 4, steel: 28, aluminum: 16, rubber: 0 } },
+  ENG: { name: "イギリス", capital: "ロンドン", industry: 85, milFactory: 7, dockyard: 10, stability: 80, politicalPower: 90, money: 900, player: false, relation: 0, resources: { oil: 16, steel: 24, aluminum: 16, rubber: 32 } },
+  FRA: { name: "フランス", capital: "パリ", industry: 65, milFactory: 6, dockyard: 5, stability: 70, politicalPower: 75, money: 700, player: false, relation: 0, resources: { oil: 4, steel: 20, aluminum: 18, rubber: 16 } },
+  USA: { name: "アメリカ", capital: "ワシントン", industry: 100, milFactory: 10, dockyard: 10, stability: 85, politicalPower: 100, money: 1200, player: false, relation: 10, resources: { oil: 48, steel: 40, aluminum: 28, rubber: 8 } },
+  SOV: { name: "ソ連", capital: "モスクワ", industry: 75, milFactory: 9, dockyard: 3, stability: 65, politicalPower: 90, money: 700, player: false, relation: -15, resources: { oil: 32, steel: 28, aluminum: 12, rubber: 0 } },
+  CHI: { name: "中国", capital: "南京", industry: 25, milFactory: 2, dockyard: 1, stability: 45, politicalPower: 50, money: 250, player: false, relation: -10, resources: { oil: 2, steel: 10, aluminum: 2, rubber: 2 } },
+  ITA: { name: "イタリア", capital: "ローマ", industry: 40, milFactory: 4, dockyard: 5, stability: 65, politicalPower: 70, money: 400, player: false, relation: 20, resources: { oil: 2, steel: 12, aluminum: 10, rubber: 0 } }
+};
+
+const TRADE_LAWS = {
+  free: { id: "free", name: "自由貿易", exportRatio: 0.80, prodBonus: 0.15, researchBonus: 0.10, desc: "資源の80%が市場に出るが、生産速度+15%・研究速度+10%の強力なボーナス。" },
+  export: { id: "export", name: "輸出重視", exportRatio: 0.50, prodBonus: 0.10, researchBonus: 0.05, desc: "資源の50%が市場に出る。生産速度+10%・研究速度+5%。" },
+  limited: { id: "limited", name: "輸出制限", exportRatio: 0.25, prodBonus: 0.05, researchBonus: 0.01, desc: "資源の25%のみ輸出。生産速度+5%・研究速度+1%。" },
+  closed: { id: "closed", name: "閉鎖経済", exportRatio: 0.00, prodBonus: 0.00, researchBonus: 0.00, desc: "輸出0%で国内資源を100%確保する。内政ボーナスなし。" }
 };
 
 let playerCountry = "JAP";
@@ -564,7 +571,10 @@ let gameState = {
   speed: 1,
   logs: [],
   selectedPage: "home",
-  researchTab: "air"
+  researchTab: "air",
+  tradeLaw: "export",
+  convoys: 24,
+  tradeContracts: []
 };
 
 let timer = null;
@@ -573,39 +583,148 @@ function getPlayer() {
   return countries[playerCountry];
 }
 
+function getTradeLaw() {
+  return TRADE_LAWS[gameState.tradeLaw || "export"] || TRADE_LAWS.export;
+}
+
+// ===================================
+// 1.5 HoI4式 資源バランス＆工場貸与計算
+// ===================================
+
+function getLockedCapacities() {
+  let lockedInd = 0, lockedMil = 0, lockedDock = 0, usedConvoys = 0;
+  (gameState.tradeContracts || []).forEach(ct => {
+    if (ct.payType === "industry") lockedInd += ct.payAmount;
+    if (ct.payType === "milFactory") lockedMil += ct.payAmount;
+    if (ct.payType === "dockyard") lockedDock += ct.payAmount;
+    usedConvoys += (ct.convoys || 2);
+  });
+  return { lockedInd, lockedMil, lockedDock, usedConvoys };
+}
+
+function getEffectiveCapacities() {
+  const c = getPlayer();
+  const locked = getLockedCapacities();
+  return {
+    industry: Math.max(0, c.industry - locked.lockedInd),
+    milFactory: Math.max(0, (c.milFactory || 5) - locked.lockedMil),
+    dockyard: Math.max(0, (c.dockyard || 4) - locked.lockedDock),
+    freeConvoys: Math.max(0, (gameState.convoys || 24) - locked.usedConvoys),
+    usedConvoys: locked.usedConvoys,
+    locked
+  };
+}
+
+function getResourceBalance() {
+  const c = getPlayer();
+  const law = getTradeLaw();
+  const base = c.resources || { oil: 2, steel: 8, aluminum: 2, rubber: 0 };
+  const cap = getEffectiveCapacities();
+  const convoyEff = cap.usedConvoys > 0 ? Math.min(1, (gameState.convoys || 24) / cap.usedConvoys) : 1;
+
+  const domestic = {}, exported = {}, imported = { oil: 0, steel: 0, aluminum: 0, rubber: 0 };
+  ["oil", "steel", "aluminum", "rubber"].forEach(r => {
+    exported[r] = Math.floor(base[r] * law.exportRatio);
+    domestic[r] = base[r] - exported[r];
+  });
+
+  (gameState.tradeContracts || []).forEach(ct => {
+    imported[ct.resource] = (imported[ct.resource] || 0) + Math.round(ct.amount * convoyEff);
+  });
+
+  let oilUse = 0, steelUse = 0, aluminumUse = 0, rubberUse = 0;
+  const prod = typeof getProductionState === "function" ? getProductionState() : { lines: [], stockpile: {} };
+  const nprod = typeof getNavalProductionState === "function" ? getNavalProductionState() : { lines: [], stockpile: {} };
+
+  Object.entries(prod.stockpile || {}).forEach(([id, cnt]) => {
+    if (cnt > 0 && !id.includes("gd_")) oilUse += cnt * 0.5;
+  });
+  Object.entries(nprod.stockpile || {}).forEach(([id, cnt]) => {
+    if (cnt > 0 && !id.includes("nt_")) oilUse += cnt * 1.0;
+  });
+  oilUse = Math.ceil(oilUse);
+
+  (prod.lines || []).forEach(l => {
+    if (l.factories <= 0) return;
+    const isAir = l.weaponId.startsWith("w_");
+    steelUse += l.factories * (isAir ? 1 : 2);
+    if (isAir) {
+      aluminumUse += l.factories * 2;
+      rubberUse += l.factories * 1;
+    } else if (l.weaponId.includes("gt_") || l.weaponId.includes("gm_")) {
+      rubberUse += l.factories * 1;
+    }
+  });
+
+  (nprod.lines || []).forEach(l => {
+    if (l.dockyards <= 0) return;
+    steelUse += l.dockyards * 3;
+    if (l.shipId.includes("nc_") || l.shipId.includes("nl_")) aluminumUse += l.dockyards * 1;
+  });
+
+  const supply = {}, net = {}, used = { oil: oilUse, steel: steelUse, aluminum: aluminumUse, rubber: rubberUse };
+  ["oil", "steel", "aluminum", "rubber"].forEach(r => {
+    supply[r] = domestic[r] + imported[r];
+    net[r] = supply[r] - used[r];
+  });
+
+  const oilPenalty = net.oil < 0 ? Math.min(0.50, Math.abs(net.oil) / Math.max(1, used.oil) * 0.5) : 0;
+  let matDeficitRatio = 0;
+  ["steel", "aluminum", "rubber"].forEach(r => {
+    if (net[r] < 0) matDeficitRatio = Math.max(matDeficitRatio, Math.abs(net[r]) / Math.max(1, used[r]));
+  });
+  const prodResourcePenalty = Math.min(0.60, matDeficitRatio * 0.6);
+
+  return { base, domestic, exported, imported, supply, used, net, oilPenalty, prodResourcePenalty, convoyEff };
+}
+
 // ===================================
 // 2. 国家データの表示・UI連動
 // ===================================
 
 function updateUI() {
   const c = getPlayer();
+  const cap = getEffectiveCapacities();
+  const res = getResourceBalance();
 
+  const fmtNet = (v) => (v >= 0 ? `+${v}` : `${v}`);
   const values = {
-    industryTop: c.industry,
+    industryTop: `${cap.industry} (${c.industry})`,
     stabilityTop: c.stability + "%",
     politicalTop: c.politicalPower,
     moneyTop: c.money,
-    industryCard: c.industry,
+    oilTop: fmtNet(res.net.oil),
+    steelTop: fmtNet(res.net.steel),
+    aluminumTop: fmtNet(res.net.aluminum),
+    rubberTop: fmtNet(res.net.rubber),
+    convoyTop: `${cap.freeConvoys}/${gameState.convoys || 24}`,
+    industryCard: `${cap.industry} / ${c.industry}`,
     stabilityCard: c.stability + "%",
     politicalCard: c.politicalPower,
     moneyCard: c.money,
-    industryInfo: c.industry,
+    industryInfo: `${cap.industry}（基礎 ${c.industry}）`,
     stabilityInfo: c.stability + "%",
     politicsPower: c.politicalPower,
     politicsStability: c.stability + "%",
-    economyIndustry: c.industry,
-    economyMilFactory: c.milFactory || 5,
-    economyDockyard: c.dockyard || 4,
+    economyIndustry: `${cap.industry} / ${c.industry}`,
+    economyMilFactory: `${cap.milFactory} / ${c.milFactory || 5}`,
+    economyDockyard: `${cap.dockyard} / ${c.dockyard || 4}`,
     economyMoney: c.money
   };
 
   for (const [id, value] of Object.entries(values)) {
     const element = document.getElementById(id);
-    if (element) element.textContent = value;
+    if (element) {
+      element.textContent = value;
+      if (["oilTop", "steelTop", "aluminumTop", "rubberTop"].includes(id)) {
+        const key = id.replace("Top", "");
+        element.style.color = res.net[key] < 0 ? "#ff6b6b" : "#6fd18b";
+      }
+    }
   }
 
   const indBar = document.getElementById("industryBar");
-  if (indBar) indBar.style.width = Math.min(100, c.industry) + "%";
+  if (indBar) indBar.style.width = Math.min(100, cap.industry) + "%";
   const stabBar = document.getElementById("stabilityBar");
   if (stabBar) stabBar.style.width = Math.min(100, c.stability) + "%";
 
@@ -617,6 +736,8 @@ function updateUI() {
 
   renderLogs();
   if (typeof renderSlotUpgrades === "function") renderSlotUpgrades();
+  if (typeof renderTrade === "function") renderTrade();
+  if (typeof renderDiplomacy === "function") renderDiplomacy();
   if (typeof renderProduction === "function") renderProduction();
   if (typeof renderNavalProduction === "function") renderNavalProduction();
   if (typeof renderMilitary === "function") renderMilitary();
@@ -624,7 +745,7 @@ function updateUI() {
 }
 
 // ===================================
-// 3. 時間経過
+// 3. 時間経過（貿易期限・月次収入）
 // ===================================
 
 function advanceDay() {
@@ -634,6 +755,19 @@ function advanceDay() {
 
 function nextDay() {
   gameState.day++;
+
+  if (Array.isArray(gameState.tradeContracts)) {
+    gameState.tradeContracts = gameState.tradeContracts.filter(ct => {
+      if (ct.daysLeft !== null && ct.daysLeft !== undefined) {
+        ct.daysLeft--;
+        if (ct.daysLeft <= 0) {
+          addLog(`🚢 ${countries[ct.partner]?.name || ct.partner}との武器供与貿易（${ct.resLabel}）が満了した。`);
+          return false;
+        }
+      }
+      return true;
+    });
+  }
 
   const daysInMonth = new Date(gameState.year, gameState.month, 0).getDate();
 
@@ -647,11 +781,12 @@ function nextDay() {
       addLog(`${gameState.year}年を迎えた。先行研究デバフが緩和された。`);
     }
 
+    const cap = getEffectiveCapacities();
     const c = getPlayer();
-    const monthlyIncome = 10 + Math.floor(c.industry * 0.4);
+    const monthlyIncome = 10 + Math.floor(cap.industry * 0.4);
     c.money += monthlyIncome;
     c.politicalPower += 2;
-    addLog(`月が変わった。工業力（${c.industry}）に応じた資金 +${monthlyIncome}、政治力 +2 を獲得。`);
+    addLog(`月が変わった。有効工業力（${cap.industry}）に応じた資金 +${monthlyIncome}、政治力 +2 を獲得。`);
   }
 
   if (typeof updateResearchProgress === "function") updateResearchProgress();
@@ -690,7 +825,7 @@ function runTimer() {
 }
 
 // ===================================
-// 4. 政策・経済（工業力/軍需工場/造船所）・外交・画面切り替え
+// 4. 政策・経済・資源開発・外交・貿易アクション
 // ===================================
 
 function policyAction() {
@@ -705,44 +840,191 @@ function policyAction() {
   updateUI();
 }
 
-function buildIndustry() {
+function changeTradeLaw(lawId) {
   const c = getPlayer();
-  if (c.money < 100) {
-    addLog("資金が不足しています（必要：100）。");
+  const law = TRADE_LAWS[lawId];
+  if (!law || gameState.tradeLaw === lawId) return;
+  if (c.politicalPower < 50) {
+    addLog("貿易法の変更には政治力 50 が必要です。");
     return;
   }
+  c.politicalPower -= 50;
+  gameState.tradeLaw = lawId;
+  addLog(`📜 貿易法を「${law.name}」に変更した（輸出比率 ${Math.round(law.exportRatio * 100)}%）。`);
+  updateUI();
+}
+
+function buildIndustry() {
+  const c = getPlayer();
+  if (c.money < 100) { addLog("資金が不足しています（必要：100）。"); return; }
   c.money -= 100;
   c.industry += 1;
-  addLog(`工業開発計画を実施！基礎工業力が ${c.industry} に上昇し、月次資金収入が増加した。`);
+  addLog(`工業開発計画を実施！基礎工業力が ${c.industry} に上昇した。`);
   updateUI();
 }
 
 function buildMilFactory() {
   const c = getPlayer();
-  if (c.money < 120) {
-    addLog("資金が不足しています（必要：120）。");
-    return;
-  }
+  if (c.money < 120) { addLog("資金が不足しています（必要：120）。"); return; }
   c.money -= 120;
   c.milFactory = (c.milFactory || 5) + 1;
-  addLog(`🏭 軍需工場を新設！（計 ${c.milFactory} 工場）航空機の生産速度が上昇した。`);
+  addLog(`🏭 軍需工場を新設！（計 ${c.milFactory} 工場）`);
   updateUI();
 }
 
 function buildDockyard() {
   const c = getPlayer();
-  if (c.money < 120) {
-    addLog("資金が不足しています（必要：120）。");
-    return;
-  }
+  if (c.money < 120) { addLog("資金が不足しています（必要：120）。"); return; }
   c.money -= 120;
   c.dockyard = (c.dockyard || 4) + 1;
-  addLog(`⚓ 造船所（ドック）を新設！（計 ${c.dockyard} 造船所）艦艇の建造速度が上昇した。`);
+  addLog(`⚓ 造船所を新設！（計 ${c.dockyard} 造船所）`);
   updateUI();
 }
 
-function diplomacyAction(country) {
-  addLog(`${country}との外交情報を確認した。`);
+function buildResourceMine() {
+  const c = getPlayer();
+  if (c.money < 140) { addLog("資金が不足しています（必要：140）。"); return; }
+  c.money -= 140;
+  c.resources.steel += 2;
+  c.resources.aluminum += 1;
+  addLog("⛏️ 国内鉱山・精製所を開発！鉄鋼産出 +2 / アルミ産出 +1。");
+  updateUI();
+}
+
+function buildSyntheticRefinery() {
+  const c = getPlayer();
+  if (c.money < 160) { addLog("資金が不足しています（必要：160）。"); return; }
+  c.money -= 160;
+  c.resources.oil += 2;
+  c.resources.rubber += 2;
+  addLog("🧪 人造石油・合成ゴム工場を建設！石油産出 +2 / ゴム産出 +2。");
+  updateUI();
+}
+
+function buildConvoys() {
+  const c = getPlayer();
+  if (c.money < 60) { addLog("資金が不足しています（必要：60）。"); return; }
+  c.money -= 60;
+  gameState.convoys = (gameState.convoys || 24) + 6;
+  addLog(`🚢 輸送船団を6隻建造した（保有輸送船：${gameState.convoys}隻）。`);
+  updateUI();
+}
+
+function improveRelation(code) {
+  const c = getPlayer();
+  const target = countries[code];
+  if (!target) return;
+  if (c.politicalPower < 15) { addLog("関係改善には政治力 15 が必要です。"); return; }
+  c.politicalPower -= 15;
+  target.relation = Math.min(100, (target.relation || 0) + 15);
+  addLog(`🤝 ${target.name}との関係改善工作を実施（関係値：${target.relation}）。`);
+  updateUI();
+}
+
+function worsenRelation(code) {
+  const target = countries[code];
+  if (!target) return;
+  target.relation = Math.max(-100, (target.relation || 0) - 20);
+  addLog(`⚠️ ${target.name}への強硬姿勢により関係が悪化（関係値：${target.relation}）。`);
+  checkEmbargoes();
+  updateUI();
+}
+
+function checkEmbargoes() {
+  gameState.tradeContracts = (gameState.tradeContracts || []).filter(ct => {
+    const partner = countries[ct.partner];
+    if (partner && (partner.relation || 0) <= -50) {
+      addLog(`🚫 【禁輸発動】${partner.name}との関係悪化（${partner.relation}）により、貿易契約が強制破棄された！`);
+      return false;
+    }
+    return true;
+  });
+}
+
+function createFactoryTrade(partnerCode, resourceKey, payType) {
+  const partner = countries[partnerCode];
+  if (!partner) return;
+  if ((partner.relation || 0) <= -20) {
+    addLog(`🚫 ${partner.name}との関係値（${partner.relation}）が低すぎるため貿易できません（-19以上が必要）。`);
+    return;
+  }
+  const cap = getEffectiveCapacities();
+  if (payType === "industry" && cap.industry < 1) { addLog("貸し出せる有効工業力が不足しています。"); return; }
+  if (payType === "milFactory" && cap.milFactory < 1) { addLog("貸し出せる軍需工場が不足しています。"); return; }
+  if (payType === "dockyard" && cap.dockyard < 1) { addLog("貸し出せる造船所が不足しています。"); return; }
+
+  const resNames = { oil: "石油", steel: "鉄鋼", aluminum: "アルミニウム", rubber: "ゴム" };
+  const payNames = { industry: "工業力 1", milFactory: "軍需工場 1", dockyard: "造船所 1" };
+
+  gameState.tradeContracts.push({
+    id: "ct_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    partner: partnerCode,
+    resource: resourceKey,
+    resLabel: resNames[resourceKey],
+    amount: 8,
+    payType: payType,
+    payAmount: 1,
+    payLabel: payNames[payType],
+    convoys: 2,
+    daysLeft: null
+  });
+  addLog(`🚢 ${partner.name}と貿易契約を締結！対価「${payNames[payType]}」で「${resNames[resourceKey]} +8」を輸入開始。`);
+  updateUI();
+}
+
+function createWeaponBarterTrade(partnerCode, resourceKey) {
+  const partner = countries[partnerCode];
+  const sel = document.getElementById("barterWeaponSelect");
+  if (!partner || !sel || !sel.value) {
+    addLog("引き渡す余剰兵器を選択してください。");
+    return;
+  }
+  if ((partner.relation || 0) <= -20) {
+    addLog(`🚫 ${partner.name}との関係値（${partner.relation}）が低すぎるため武器取引できません。`);
+    return;
+  }
+
+  const itemId = sel.value;
+  const prod = getProductionState();
+  const nprod = getNavalProductionState();
+  let itemName = "";
+
+  if ((prod.stockpile[itemId] || 0) > 0) {
+    prod.stockpile[itemId] -= 1;
+    const w = getWeaponCatalog().find(x => x.id === itemId);
+    itemName = w ? w.name : itemId;
+  } else if ((nprod.stockpile[itemId] || 0) > 0) {
+    nprod.stockpile[itemId] -= 1;
+    const s = getShipCatalog().find(x => x.id === itemId);
+    itemName = s ? s.name : itemId;
+  } else {
+    addLog("選択した兵器の在庫が不足しています。");
+    return;
+  }
+
+  const resNames = { oil: "石油", steel: "鉄鋼", aluminum: "アルミニウム", rubber: "ゴム" };
+  gameState.tradeContracts.push({
+    id: "ct_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    partner: partnerCode,
+    resource: resourceKey,
+    resLabel: resNames[resourceKey],
+    amount: 8,
+    payType: "weapon",
+    payAmount: 1,
+    payLabel: `${itemName} 供与`,
+    convoys: 2,
+    daysLeft: 180
+  });
+  addLog(`✈️🚢 ${partner.name}へ「${itemName}」を引き渡し、180日間の「${resNames[resourceKey]} +8」輸入契約を結んだ！`);
+  updateUI();
+}
+
+function cancelTradeContract(contractId) {
+  const idx = (gameState.tradeContracts || []).findIndex(c => c.id === contractId);
+  if (idx === -1) return;
+  const ct = gameState.tradeContracts[idx];
+  gameState.tradeContracts.splice(idx, 1);
+  addLog(`🚢 ${countries[ct.partner]?.name || ct.partner}との貿易契約（${ct.resLabel} +${ct.amount}）を解除し、貸与枠が返還された。`);
   updateUI();
 }
 
@@ -782,6 +1064,7 @@ function renderLogs() {
   document.getElementById("recentLog").innerHTML = html || "国家記録はまだありません。";
   document.getElementById("fullLog").innerHTML = html || "国家記録はまだありません。";
 }
+
 
 // ===================================
 // 5. 大日本帝国・空軍＆海軍研究ツリーデータ
@@ -1038,7 +1321,9 @@ function updateResearchProgress() {
     if (!item) return;
 
     const penalty = getAheadPenaltyInfo(item);
-    slot.progress += penalty.dailyRate;
+const law = typeof getTradeLaw === "function" ? getTradeLaw() : { researchBonus: 0 };
+slot.progress += penalty.dailyRate * (1 + law.researchBonus);
+
 
         if (slot.progress >= item.days) {
       st.completed.push(item.id);
@@ -1252,7 +1537,7 @@ function addAirProductionLine(weaponId) {
   if (weapon.reqTech && !getResearchState().completed.includes(weapon.reqTech)) return;
   if (prod.lines.some(l => l.weaponId === weaponId)) return;
 
-  const total = getPlayer().milFactory || 5;
+  const total = getEffectiveCapacities().milFactory;
   const free = total - getUsedMilFactories();
   const assign = free > 0 ? 1 : 0;
 
@@ -1266,7 +1551,7 @@ function adjustAirFactory(weaponId, delta) {
   const line = prod.lines.find(l => l.weaponId === weaponId);
   if (!line) return;
 
-  const total = getPlayer().milFactory || 5;
+  const total = getEffectiveCapacities().milFactory;
   const free = total - getUsedMilFactories();
 
   if (delta > 0 && free > 0) {
@@ -1292,7 +1577,7 @@ function addNavalProductionLine(shipId) {
   if (ship.reqTech && !getResearchState().completed.includes(ship.reqTech)) return;
   if (nprod.lines.some(l => l.shipId === shipId)) return;
 
-  const total = getPlayer().dockyard || 4;
+  const total = getEffectiveCapacities().dockyard;
   const free = total - getUsedDockyards();
   const assign = free > 0 ? 1 : 0;
 
@@ -1306,7 +1591,7 @@ function adjustNavalDockyard(shipId, delta) {
   const line = nprod.lines.find(l => l.shipId === shipId);
   if (!line) return;
 
-  const total = getPlayer().dockyard || 4;
+  const total = getEffectiveCapacities().dockyard;
   const free = total - getUsedDockyards();
 
   if (delta > 0 && free > 0) {
@@ -1333,6 +1618,7 @@ function assignReconUnit(weaponId) {
   addLog(recon ? "空軍編成の偵察支援に「" + recon.name + "」を組み込んだ（" + recon.buffDesc + "）。" : "空軍編成から偵察機を外した。");
   renderMilitary();
 }
+
 function assignArmyDoctrine(weaponId) {
   const prod = getProductionState();
   if (weaponId && (prod.stockpile[weaponId] || 0) <= 0) return;
@@ -1341,7 +1627,6 @@ function assignArmyDoctrine(weaponId) {
   addLog(doc ? "陸軍編成の戦術支援に「" + doc.name + "」を適用した（" + doc.buffDesc + "）。" : "陸軍戦術支援を外した。");
   renderMilitary();
 }
-
 
 function assignNavyDoctrine(shipId) {
   const nprod = getNavalProductionState();
@@ -1352,18 +1637,25 @@ function assignNavyDoctrine(shipId) {
   renderNavy();
 }
 
+function getProdSpeedMultiplier() {
+  const law = getTradeLaw();
+  const res = getResourceBalance();
+  return Math.max(0.2, (1 + law.prodBonus) * (1 - res.prodResourcePenalty));
+}
+
 function updateProductionProgress() {
   const prod = getProductionState();
   const catalog = getWeaponCatalog();
+  const mult = getProdSpeedMultiplier();
 
   prod.lines.forEach(line => {
     if (line.factories <= 0) return;
     const weapon = catalog.find(w => w.id === line.weaponId);
     if (!weapon) return;
 
-    line.progress += line.factories * 0.4;
+    line.progress += line.factories * 0.4 * mult;
 
-        if (line.progress >= weapon.cost) {
+    if (line.progress >= weapon.cost) {
       line.progress -= weapon.cost;
       prod.stockpile[weapon.id] = (prod.stockpile[weapon.id] || 0) + 1;
       if (weapon.branch === "army") {
@@ -1381,20 +1673,20 @@ function updateProductionProgress() {
         }
       }
     }
-
   });
 }
 
 function updateNavalProductionProgress() {
   const nprod = getNavalProductionState();
   const catalog = getShipCatalog();
+  const mult = getProdSpeedMultiplier();
 
   nprod.lines.forEach(line => {
     if (line.dockyards <= 0) return;
     const ship = catalog.find(s => s.id === line.shipId);
     if (!ship) return;
 
-    line.progress += line.dockyards * 0.5;
+    line.progress += line.dockyards * 0.5 * mult;
 
     if (line.progress >= ship.cost) {
       line.progress -= ship.cost;
@@ -1408,6 +1700,7 @@ function updateNavalProductionProgress() {
     }
   });
 }
+
 // ===================================
 // 9. 生産画面の描画（複数ライン・工場割り当てUI）
 // ===================================
@@ -1889,6 +2182,165 @@ function showWorld1936CountryByCode(code) {
 document.querySelector('[data-page="map"]').addEventListener("click", () => {
   renderWorld1936Map();
 });
+// ===================================
+// 12.5 貿易画面・外交画面・資源パネルの描画
+// ===================================
+
+function renderTrade() {
+  const sumEl = document.getElementById("resourceSummaryPanel");
+  const lawEl = document.getElementById("tradeLawPanel");
+  const ctEl = document.getElementById("tradeContractsPanel");
+  const mktEl = document.getElementById("tradeMarketPanel");
+  if (!sumEl || !lawEl || !ctEl || !mktEl) return;
+
+  const res = getResourceBalance();
+  const cap = getEffectiveCapacities();
+  const law = getTradeLaw();
+  const items = [
+    { key: "oil", icon: "🛢️", name: "石油（全軍維持）" },
+    { key: "steel", icon: "🔩", name: "鉄鋼（生産・建造）" },
+    { key: "aluminum", icon: "✈️", name: "アルミ（航空・空母）" },
+    { key: "rubber", icon: "🛞", name: "ゴム（航空・機甲）" }
+  ];
+
+  let penaltyBanner = "";
+  if (res.oilPenalty > 0 || res.prodResourcePenalty > 0 || res.convoyEff < 1) {
+    penaltyBanner = `<div style="background:#3a1d24; border:1px solid #ff6b6b; border-radius:5px; padding:10px; margin-bottom:10px; color:#ffb3b3;">
+      ⚠️ <strong>補給・資源ペナルティ発生中：</strong>
+      ${res.oilPenalty > 0 ? `石油不足により全軍戦闘効率 -${Math.round(res.oilPenalty * 100)}% ／ ` : ""}
+      ${res.prodResourcePenalty > 0 ? `資材不足により生産速度 -${Math.round(res.prodResourcePenalty * 100)}% ／ ` : ""}
+      ${res.convoyEff < 1 ? `輸送船不足により輸入効率 ${Math.round(res.convoyEff * 100)}%` : ""}
+    </div>`;
+  }
+
+  sumEl.innerHTML = penaltyBanner + `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <span>🚢 輸送船団：<strong>${cap.freeConvoys} / ${gameState.convoys || 24} 隻空き</strong>（輸入契約1件につき2隻使用）</span>
+      <button class="action secondary" onclick="buildConvoys()">＋ 輸送船を6隻建造（資金60）</button>
+    </div>
+    <table>
+      <tr><th>資源</th><th>国内産出</th><th>市場流出</th><th>貿易輸入</th><th>消費量</th><th>最終収支</th></tr>
+      ${items.map(it => {
+        const n = res.net[it.key];
+        return `<tr>
+          <td><strong>${it.icon} ${it.name}</strong></td>
+          <td>${res.base[it.key]}</td>
+          <td class="muted">-${res.exported[it.key]}</td>
+          <td style="color:#8ec5fc;">+${res.imported[it.key]}</td>
+          <td>-${res.used[it.key]}</td>
+          <td style="font-weight:bold; color:${n < 0 ? '#ff6b6b' : '#6fd18b'};">${n >= 0 ? '+' + n : n}</td>
+        </tr>`;
+      }).join("")}
+    </table>
+  `;
+
+  lawEl.innerHTML = `<div class="content-grid">
+    ${Object.values(TRADE_LAWS).map(l => {
+      const isCur = law.id === l.id;
+      return `<div class="info-box" style="${isCur ? 'border-color:var(--gold);' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${l.name}</strong>
+          ${isCur ? '<span style="color:var(--gold); font-weight:bold;">✔ 制定中</span>' : `<button class="action" onclick="changeTradeLaw('${l.id}')">制定（政治力50）</button>`}
+        </div>
+        <p class="muted" style="font-size:12px; margin:6px 0 0;">${l.desc}</p>
+      </div>`;
+    }).join("")}
+  </div>`;
+
+  const contracts = gameState.tradeContracts || [];
+  ctEl.innerHTML = `<div class="info-box" style="border-color:var(--gold);">
+    <h3 style="color:var(--gold); margin-top:0;">📋 締結中の貿易契約（${contracts.length}件）</h3>
+    ${contracts.length === 0 ? '<p class="muted" style="margin:0;">現在締結している貿易契約はありません。</p>' : `
+      <table>
+        <tr><th>相手国</th><th>輸入資源</th><th>対価（貸与・供与）</th><th>期間</th><th>操作</th></tr>
+        ${contracts.map(ct => `<tr>
+          <td>${countries[ct.partner]?.name || ct.partner}</td>
+          <td style="color:#6fd18b;"><strong>${ct.resLabel} +${ct.amount}</strong></td>
+          <td>${ct.payLabel}</td>
+          <td>${ct.daysLeft ? `残り ${ct.daysLeft}日` : "無期限（貸与中）"}</td>
+          <td><button class="action secondary" style="padding:4px 8px; font-size:12px;" onclick="cancelTradeContract('${ct.id}')">${ct.daysLeft ? "破棄" : "解約・返還"}</button></td>
+        </tr>`).join("")}
+      </table>
+    `}
+  </div>`;
+
+  const prod = getProductionState();
+  const nprod = getNavalProductionState();
+  const weaponOptions = [];
+  getWeaponCatalog().forEach(w => {
+    const cnt = prod.stockpile[w.id] || 0;
+    if (cnt > 0 && w.type !== "doctrine") weaponOptions.push(`<option value="${w.id}">${w.name}（在庫: ${cnt}）</option>`);
+  });
+  getShipCatalog().forEach(s => {
+    const cnt = nprod.stockpile[s.id] || 0;
+    if (cnt > 0 && s.type !== "doctrine") weaponOptions.push(`<option value="${s.id}">${s.name}（在庫: ${cnt}）</option>`);
+  });
+
+  const partners = Object.entries(countries).filter(([code]) => code !== "JAP");
+  mktEl.innerHTML = `
+    <div class="info-box" style="margin-bottom:12px;">
+      <h3 style="margin-top:0;">✈️🚢 余剰兵器の輸出バーター設定（180日間 資源+8）</h3>
+      <p class="muted" style="font-size:12px;">引き渡す余剰兵器を選択してから、下表の「兵器バーター」ボタンを押してください。</p>
+      <select id="barterWeaponSelect" style="width:100%; max-width:420px;">
+        ${weaponOptions.length > 0 ? weaponOptions.join("") : '<option value="">輸出可能な余剰兵器がありません</option>'}
+      </select>
+    </div>
+    <table>
+      <tr><th>輸出国（関係値）</th><th>輸出可能資源</th><th>工場・工業力貸与で輸入（資源+8）</th><th>兵器バーター（180日）</th></tr>
+      ${partners.map(([code, ct]) => {
+        const rel = ct.relation || 0;
+        const blocked = rel <= -20;
+        const r = ct.resources || {};
+        const resBtns = [
+          { k: "oil", label: "🛢️石油", v: r.oil || 0 },
+          { k: "steel", label: "🔩鉄鋼", v: r.steel || 0 },
+          { k: "aluminum", label: "✈️アルミ", v: r.aluminum || 0 },
+          { k: "rubber", label: "🛞ゴム", v: r.rubber || 0 }
+        ].filter(x => x.v >= 8);
+
+        return `<tr>
+          <td><strong>${ct.name}</strong><br><span style="font-size:12px; color:${rel <= -50 ? '#ff6b6b' : rel <= -20 ? '#f08a5d' : '#6fd18b'};">関係値: ${rel} ${rel <= -50 ? '[禁輸中]' : blocked ? '[貿易不可]' : ''}</span></td>
+          <td style="font-size:12px;">🛢️${r.oil||0} 🔩${r.steel||0} ✈️${r.aluminum||0} 🛞${r.rubber||0}</td>
+          <td>${blocked ? '<span class="muted">関係悪化により不可</span>' : resBtns.map(b => `
+            <div style="margin-bottom:4px;">
+              <span style="font-size:12px;">${b.label}:</span>
+              <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade('${code}','${b.k}','industry')">工業力1</button>
+              <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade('${code}','${b.k}','milFactory')">軍需1</button>
+              <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade('${code}','${b.k}','dockyard')">造船1</button>
+            </div>`).join("")}
+          </td>
+          <td>${blocked ? '-' : resBtns.map(b => `
+            <button class="action gold" style="padding:4px 7px; font-size:11px; margin:2px;" onclick="createWeaponBarterTrade('${code}','${b.k}')">${b.label}+8</button>
+          `).join("")}</td>
+        </tr>`;
+      }).join("")}
+    </table>
+  `;
+}
+
+function renderDiplomacy() {
+  const container = document.getElementById("diplomacyTableContainer");
+  if (!container) return;
+  const partners = Object.entries(countries).filter(([code]) => code !== "JAP");
+  container.innerHTML = `<table>
+    <tr><th>国家</th><th>関係値</th><th>貿易状態</th><th>外交工作</th></tr>
+    ${partners.map(([code, ct]) => {
+      const rel = ct.relation || 0;
+      const status = rel <= -50 ? '<span style="color:#ff6b6b;">🚫 対日禁輸発動中</span>'
+        : rel <= -20 ? '<span style="color:#f08a5d;">⚠️ 警戒（新規貿易不可）</span>'
+        : '<span style="color:#6fd18b;">✔ 貿易可能</span>';
+      return `<tr>
+        <td><strong>${ct.name}</strong></td>
+        <td><strong>${rel}</strong></td>
+        <td>${status}</td>
+        <td>
+          <button class="action" style="padding:5px 9px; font-size:12px;" onclick="improveRelation('${code}')">関係改善（政治力15）</button>
+          <button class="action secondary" style="padding:5px 9px; font-size:12px;" onclick="worsenRelation('${code}')">強硬外交（-20）</button>
+        </td>
+      </tr>`;
+    }).join("")}
+  </table>`;
+}
 
 // ===================================
 // 13. ゲーム初期化
