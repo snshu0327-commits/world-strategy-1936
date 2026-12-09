@@ -225,7 +225,7 @@ footer {
   <div class="brand">WORLD STRATEGY 1936</div>
   <div class="subtitle">GLOBAL GRAND STRATEGY SIMULATION</div>
 
-  <div class="topbar">
+    <div class="topbar">
     <div class="resource">
       <small>工業力</small>
       <strong id="industryTop">50</strong>
@@ -242,7 +242,28 @@ footer {
       <small>資金</small>
       <strong id="moneyTop">500</strong>
     </div>
+    <div class="resource">
+      <small>🛢️ 石油</small>
+      <strong id="oilTop">0</strong>
+    </div>
+    <div class="resource">
+      <small>🔩 鉄鋼</small>
+      <strong id="steelTop">0</strong>
+    </div>
+    <div class="resource">
+      <small>✈️ アルミ</small>
+      <strong id="aluminumTop">0</strong>
+    </div>
+    <div class="resource">
+      <small>🛞 ゴム</small>
+      <strong id="rubberTop">0</strong>
+    </div>
+    <div class="resource">
+      <small>🚢 輸送船</small>
+      <strong id="convoyTop">20</strong>
+    </div>
   </div>
+
 </header>
 
 <div class="layout">
@@ -254,6 +275,7 @@ footer {
     <button data-page="map">🗺️ 世界情勢</button>
     <button data-page="politics">🏛️ 国内政治</button>
     <button data-page="economy">🏭 経済・建設</button>
+   <button data-page="trade">🚢 資源・貿易</button>
     <button data-page="research">🔬 研究開発</button>
     <button data-page="diplomacy">🤝 外交</button>
     <button data-page="military">🎖️ 軍事概要</button>
@@ -372,28 +394,57 @@ footer {
   <section class="panel">
     <h2>🏭 経済・建設</h2>
     <div class="cards">
-      <div class="stat"><small>工業力（月収連動）</small><strong id="economyIndustry">50</strong></div>
-      <div class="stat"><small>軍需工場（航空機生産）</small><strong id="economyMilFactory">5</strong></div>
-      <div class="stat"><small>造船所（艦艇建造）</small><strong id="economyDockyard">4</strong></div>
+      <div class="stat"><small>有効工業力（貸与差引）</small><strong id="economyIndustry">50</strong></div>
+      <div class="stat"><small>有効軍需工場</small><strong id="economyMilFactory">5</strong></div>
+      <div class="stat"><small>有効造船所</small><strong id="economyDockyard">4</strong></div>
       <div class="stat"><small>資金</small><strong id="economyMoney">500</strong></div>
     </div>
     <div class="content-grid" style="margin-top:12px">
       <div class="info-box">
         <h3>🏢 工業開発計画</h3>
-        <p class="muted">基礎工業力を高め、毎月の資金収入を増やす。（研究枠の拡張条件にも影響）</p>
+        <p class="muted">基礎工業力を高め、毎月の資金収入と貿易枠を増やす。</p>
         <button class="action" onclick="buildIndustry()">工業開発（資金100）</button>
       </div>
       <div class="info-box">
         <h3>🏭 軍需工場の建設</h3>
-        <p class="muted">軍需工場を1つ増設し、航空機などの生産速度を大幅に高める。</p>
+        <p class="muted">軍需工場を1つ増設し、航空機・陸軍の生産速度を高める。</p>
         <button class="action" onclick="buildMilFactory()">軍需工場建設（資金120）</button>
       </div>
       <div class="info-box">
         <h3>⚓ 造船所の建設</h3>
-        <p class="muted">造船所（ドック）を1つ増設し、戦艦や空母の建造速度を高める。</p>
+        <p class="muted">造船所を1つ増設し、艦艇・輸送船の建造速度を高める。</p>
         <button class="action" onclick="buildDockyard()">造船所建設（資金120）</button>
       </div>
+      <div class="info-box">
+        <h3>⛏️ 国内資源採掘・精製</h3>
+        <p class="muted">国内の鉄鋼産出+2、アルミニウム産出+1を増強する。</p>
+        <button class="action" onclick="buildResourceMine()">採掘・精製所開発（資金140）</button>
+      </div>
+      <div class="info-box">
+        <h3>🧪 人造石油・合成ゴム工場</h3>
+        <p class="muted">石炭液化と合成ゴム技術により石油+2、ゴム+2を国内産出する。</p>
+        <button class="action" onclick="buildSyntheticRefinery()">合成工場建設（資金160）</button>
+      </div>
     </div>
+  </section>
+</div>
+
+<div id="page-trade" class="page hidden">
+  <section class="panel">
+    <h2>🚢 資源バランス・貿易管理（HoI4方式）</h2>
+    <p class="muted">資源8単位につき「工業力1」「軍需工場1」「造船所1」の貸与、または「余剰兵器1つ（180日契約）」で輸入できる。</p>
+    <div id="resourceSummaryPanel"></div>
+  </section>
+
+  <section class="panel">
+    <h2>📜 貿易法の制定（輸出比率と内政ボーナス）</h2>
+    <div id="tradeLawPanel"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🤝 貿易交渉・契約一覧</h2>
+    <div id="tradeContractsPanel" style="margin-bottom:16px;"></div>
+    <div id="tradeMarketPanel"></div>
   </section>
 </div>
 
@@ -403,8 +454,8 @@ footer {
     <p class="muted">史実年より前に開発を開始すると先行研究デバフが発生する。研究枠は全分野共通。</p>
     <div style="display:flex; gap:8px; margin-bottom:14px;">
       <button id="tabBtnAir" class="action gold" onclick="switchResearchTab('air')">✈️ 空軍ツリー</button>
-    <button id="tabBtnNavy" class="action secondary" onclick="switchResearchTab('navy')">⚓ 海軍ツリー</button>
-         <button id="tabBtnArmy" class="action secondary" onclick="switchResearchTab('army')">🪖 陸軍ツリー</button>
+      <button id="tabBtnNavy" class="action secondary" onclick="switchResearchTab('navy')">⚓ 海軍ツリー</button>
+      <button id="tabBtnArmy" class="action secondary" onclick="switchResearchTab('army')">🪖 陸軍ツリー</button>
     </div>
     <div id="researchList"></div>
   </section>
@@ -412,18 +463,12 @@ footer {
 
 <div id="page-diplomacy" class="page hidden">
   <section class="panel">
-    <h2>🤝 外交</h2>
-    <p>各国との関係を管理する。</p>
-    <table>
-      <tr><th>国家</th><th>関係</th><th>操作</th></tr>
-      <tr><td>🇩🇪 ドイツ</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('ドイツ')">関係を確認</button></td></tr>
-      <tr><td>🇬🇧 イギリス</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('イギリス')">関係を確認</button></td></tr>
-      <tr><td>🇺🇸 アメリカ</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('アメリカ')">関係を確認</button></td></tr>
-      <tr><td>🇷🇺 ソ連</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('ソ連')">関係を確認</button></td></tr>
-      <tr><td>🇨🇳 中国</td><td>通常</td><td><button class="action secondary" onclick="diplomacyAction('中国')">関係を確認</button></td></tr>
-    </table>
+    <h2>🤝 外交・国際関係</h2>
+    <p class="muted">関係値が -20 以下になると新規貿易が不可になり、-50 以下で強制禁輸（契約破棄）となる。</p>
+    <div id="diplomacyTableContainer"></div>
   </section>
 </div>
+
 
 <div id="page-military" class="page hidden">
   <section class="panel">
