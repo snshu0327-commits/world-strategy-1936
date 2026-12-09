@@ -349,28 +349,27 @@ footer {
   </section>
 </div>
 
-  <div id="page-map" class="page hidden">
+ <div id="page-map" class="page hidden">
   <section class="panel">
-    <h2>🗺️ 世界情勢</h2>
+    <h2>🗺️ 世界情勢（1936年・直接タップ式）</h2>
     <div id="world-map">
       <p>世界地図を読み込み中...</p>
     </div>
     <div class="info-box" style="margin-top:12px">
-      <h3>世界の主要国</h3>
-      <table>
-        <tr><th>国家</th><th>首都</th><th>状態</th></tr>
-        <tr><td>🇯🇵 日本</td><td>東京</td><td>プレイヤー</td></tr>
-        <tr><td>🇩🇪 ドイツ</td><td>ベルリン</td><td>AI</td></tr>
-        <tr><td>🇬🇧 イギリス</td><td>ロンドン</td><td>AI</td></tr>
-        <tr><td>🇫🇷 フランス</td><td>パリ</td><td>AI</td></tr>
-        <tr><td>🇺🇸 アメリカ</td><td>ワシントン</td><td>AI</td></tr>
-        <tr><td>🇷🇺 ソ連</td><td>モスクワ</td><td>AI</td></tr>
-        <tr><td>🇨🇳 中国</td><td>南京</td><td>AI</td></tr>
-        <tr><td>🇮🇹 イタリア</td><td>ローマ</td><td>AI</td></tr>
-      </table>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0;">世界の独立国一覧（計34カ国）</h3>
+        <div id="worldRegionFilter" style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="action gold" style="padding:4px 8px; font-size:12px;" onclick="filterWorldList('all', this)">すべて</button>
+          <button class="action secondary" style="padding:4px 8px; font-size:12px;" onclick="filterWorldList('asia', this)">アジア・太平洋</button>
+          <button class="action secondary" style="padding:4px 8px; font-size:12px;" onclick="filterWorldList('europe', this)">ヨーロッパ</button>
+          <button class="action secondary" style="padding:4px 8px; font-size:12px;" onclick="filterWorldList('americas_me', this)">米州・中東・阿</button>
+        </div>
+      </div>
+      <div id="worldCountriesTable"></div>
     </div>
   </section>
 </div>
+
 
 <div id="page-politics" class="page hidden">
   <section class="panel">
@@ -544,15 +543,49 @@ WORLD STRATEGY 1936 · Historical Grand Strategy Project
 // ===================================
 
 const countries = {
-  JAP: { name: "日本", capital: "東京", industry: 50, milFactory: 5, dockyard: 4, stability: 70, politicalPower: 100, money: 500, player: true, relation: 100, resources: { oil: 2, steel: 8, aluminum: 2, rubber: 0 } },
-  GER: { name: "ドイツ", capital: "ベルリン", industry: 60, milFactory: 8, dockyard: 4, stability: 65, politicalPower: 80, money: 600, player: false, relation: 25, resources: { oil: 4, steel: 28, aluminum: 16, rubber: 0 } },
-  ENG: { name: "イギリス", capital: "ロンドン", industry: 85, milFactory: 7, dockyard: 10, stability: 80, politicalPower: 90, money: 900, player: false, relation: 0, resources: { oil: 16, steel: 24, aluminum: 16, rubber: 32 } },
-  FRA: { name: "フランス", capital: "パリ", industry: 65, milFactory: 6, dockyard: 5, stability: 70, politicalPower: 75, money: 700, player: false, relation: 0, resources: { oil: 4, steel: 20, aluminum: 18, rubber: 16 } },
-  USA: { name: "アメリカ", capital: "ワシントン", industry: 100, milFactory: 10, dockyard: 10, stability: 85, politicalPower: 100, money: 1200, player: false, relation: 10, resources: { oil: 48, steel: 40, aluminum: 28, rubber: 8 } },
-  SOV: { name: "ソ連", capital: "モスクワ", industry: 75, milFactory: 9, dockyard: 3, stability: 65, politicalPower: 90, money: 700, player: false, relation: -15, resources: { oil: 32, steel: 28, aluminum: 12, rubber: 0 } },
-  CHI: { name: "中国", capital: "南京", industry: 25, milFactory: 2, dockyard: 1, stability: 45, politicalPower: 50, money: 250, player: false, relation: -10, resources: { oil: 2, steel: 10, aluminum: 2, rubber: 2 } },
-  ITA: { name: "イタリア", capital: "ローマ", industry: 40, milFactory: 4, dockyard: 5, stability: 65, politicalPower: 70, money: 400, player: false, relation: 20, resources: { oil: 2, steel: 12, aluminum: 10, rubber: 0 } }
+  // アジア・太平洋
+  JAP: { name: "大日本帝国", region: "asia", capital: "東京", industry: 50, milFactory: 5, dockyard: 4, stability: 70, politicalPower: 100, money: 500, player: true, relation: 100, color: "#e63946", resources: { oil: 2, steel: 8, aluminum: 2, rubber: 0 } },
+  CHI: { name: "中華民国", region: "asia", capital: "南京", industry: 25, milFactory: 2, dockyard: 1, stability: 45, politicalPower: 50, money: 250, player: false, relation: -10, color: "#f4a261", resources: { oil: 2, steel: 10, aluminum: 2, rubber: 2 } },
+  SIA: { name: "シャム（タイ）", region: "asia", capital: "バンコク", industry: 10, milFactory: 1, dockyard: 0, stability: 65, politicalPower: 40, money: 150, player: false, relation: 15, color: "#2a9d8f", resources: { oil: 0, steel: 2, aluminum: 0, rubber: 8 } },
+  AST: { name: "オーストラリア", region: "asia", capital: "キャンベラ", industry: 22, milFactory: 2, dockyard: 2, stability: 80, politicalPower: 60, money: 350, player: false, relation: 0, color: "#48cae4", resources: { oil: 0, steel: 12, aluminum: 6, rubber: 0 } },
+  NZL: { name: "ニュージーランド", region: "asia", capital: "ウェリントン", industry: 10, milFactory: 1, dockyard: 1, stability: 85, politicalPower: 50, money: 200, player: false, relation: 0, color: "#90e0ef", resources: { oil: 0, steel: 4, aluminum: 2, rubber: 0 } },
+
+  // ヨーロッパ（主要国＋独立国）
+  GER: { name: "ドイツ国", region: "europe", capital: "ベルリン", industry: 65, milFactory: 8, dockyard: 4, stability: 65, politicalPower: 80, money: 600, player: false, relation: 25, color: "#6c757d", resources: { oil: 4, steel: 28, aluminum: 16, rubber: 0 } },
+  ENG: { name: "イギリス（英領インド含む）", region: "europe", capital: "ロンドン", industry: 85, milFactory: 7, dockyard: 10, stability: 80, politicalPower: 90, money: 900, player: false, relation: 0, color: "#c1121f", resources: { oil: 16, steel: 24, aluminum: 16, rubber: 32 } },
+  FRA: { name: "フランス（インドシナ含む）", region: "europe", capital: "パリ", industry: 65, milFactory: 6, dockyard: 5, stability: 70, politicalPower: 75, money: 700, player: false, relation: 0, color: "#3a86ff", resources: { oil: 4, steel: 20, aluminum: 18, rubber: 16 } },
+  ITA: { name: "イタリア王国", region: "europe", capital: "ローマ", industry: 42, milFactory: 4, dockyard: 5, stability: 65, politicalPower: 70, money: 400, player: false, relation: 20, color: "#38b000", resources: { oil: 2, steel: 12, aluminum: 10, rubber: 0 } },
+  SOV: { name: "ソビエト連邦", region: "europe", capital: "モスクワ", industry: 75, milFactory: 9, dockyard: 3, stability: 65, politicalPower: 90, money: 700, player: false, relation: -15, color: "#9b2226", resources: { oil: 32, steel: 28, aluminum: 12, rubber: 0 } },
+  HOL: { name: "オランダ（蘭印含む）", region: "europe", capital: "アムステルダム", industry: 24, milFactory: 2, dockyard: 3, stability: 75, politicalPower: 60, money: 450, player: false, relation: 5, color: "#ff9f1c", resources: { oil: 24, steel: 4, aluminum: 4, rubber: 28 } },
+  BEL: { name: "ベルギー（コンゴ含む）", region: "europe", capital: "ブリュッセル", industry: 20, milFactory: 2, dockyard: 1, stability: 75, politicalPower: 55, money: 350, player: false, relation: 0, color: "#ffbf69", resources: { oil: 0, steel: 10, aluminum: 4, rubber: 8 } },
+  SPR: { name: "スペイン", region: "europe", capital: "マドリード", industry: 22, milFactory: 2, dockyard: 2, stability: 40, politicalPower: 40, money: 250, player: false, relation: 0, color: "#e07a5f", resources: { oil: 0, steel: 12, aluminum: 4, rubber: 0 } },
+  POR: { name: "ポルトガル", region: "europe", capital: "リスボン", industry: 12, milFactory: 1, dockyard: 1, stability: 70, politicalPower: 50, money: 200, player: false, relation: 5, color: "#52b788", resources: { oil: 0, steel: 4, aluminum: 2, rubber: 2 } },
+  SWI: { name: "スイス", region: "europe", capital: "ベルン", industry: 18, milFactory: 2, dockyard: 0, stability: 90, politicalPower: 70, money: 500, player: false, relation: 5, color: "#ef476f", resources: { oil: 0, steel: 4, aluminum: 8, rubber: 0 } },
+  SWE: { name: "スウェーデン", region: "europe", capital: "ストックホルム", industry: 22, milFactory: 2, dockyard: 2, stability: 85, politicalPower: 65, money: 350, player: false, relation: 5, color: "#118ab2", resources: { oil: 0, steel: 24, aluminum: 4, rubber: 0 } },
+  NOR: { name: "ノルウェー", region: "europe", capital: "オスロ", industry: 14, milFactory: 1, dockyard: 2, stability: 85, politicalPower: 60, money: 280, player: false, relation: 0, color: "#073b4c", resources: { oil: 0, steel: 8, aluminum: 12, rubber: 0 } },
+  FIN: { name: "フィンランド", region: "europe", capital: "ヘルシンキ", industry: 14, milFactory: 1, dockyard: 1, stability: 80, politicalPower: 60, money: 220, player: false, relation: 10, color: "#a8dadc", resources: { oil: 0, steel: 6, aluminum: 2, rubber: 0 } },
+  POL: { name: "ポーランド", region: "europe", capital: "ワルシャワ", industry: 26, milFactory: 3, dockyard: 1, stability: 60, politicalPower: 55, money: 300, player: false, relation: 5, color: "#ff758f", resources: { oil: 4, steel: 14, aluminum: 2, rubber: 0 } },
+  CZE: { name: "チェコスロバキア", region: "europe", capital: "プラハ", industry: 28, milFactory: 4, dockyard: 0, stability: 70, politicalPower: 60, money: 320, player: false, relation: 0, color: "#4361ee", resources: { oil: 0, steel: 14, aluminum: 4, rubber: 0 } },
+  HUN: { name: "ハンガリー", region: "europe", capital: "ブダペスト", industry: 16, milFactory: 2, dockyard: 0, stability: 65, politicalPower: 55, money: 220, player: false, relation: 10, color: "#588157", resources: { oil: 2, steel: 6, aluminum: 12, rubber: 0 } },
+  ROM: { name: "ルーマニア", region: "europe", capital: "ブカレスト", industry: 18, milFactory: 2, dockyard: 1, stability: 60, politicalPower: 50, money: 240, player: false, relation: 5, color: "#f9c74f", resources: { oil: 20, steel: 6, aluminum: 2, rubber: 0 } },
+  YUG: { name: "ユーゴスラビア", region: "europe", capital: "ベオグラード", industry: 16, milFactory: 1, dockyard: 1, stability: 55, politicalPower: 45, money: 200, player: false, relation: 0, color: "#7209b7", resources: { oil: 0, steel: 8, aluminum: 8, rubber: 0 } },
+  GRE: { name: "ギリシャ", region: "europe", capital: "アテネ", industry: 12, milFactory: 1, dockyard: 1, stability: 60, politicalPower: 45, money: 180, player: false, relation: 0, color: "#4ea8de", resources: { oil: 0, steel: 4, aluminum: 6, rubber: 0 } },
+
+  // 米州・中東・アフリカ（独立国）
+  USA: { name: "アメリカ合衆国（比含む）", region: "americas_me", capital: "ワシントン", industry: 100, milFactory: 10, dockyard: 10, stability: 85, politicalPower: 100, money: 1200, player: false, relation: 10, color: "#277da1", resources: { oil: 48, steel: 40, aluminum: 28, rubber: 8 } },
+  CAN: { name: "カナダ", region: "americas_me", capital: "オタワ", industry: 28, milFactory: 3, dockyard: 2, stability: 85, politicalPower: 70, money: 450, player: false, relation: 0, color: "#f94144", resources: { oil: 4, steel: 16, aluminum: 18, rubber: 0 } },
+  MEX: { name: "メキシコ", region: "americas_me", capital: "メキシコシティ", industry: 16, milFactory: 1, dockyard: 1, stability: 60, politicalPower: 50, money: 250, player: false, relation: 5, color: "#43aa8b", resources: { oil: 16, steel: 6, aluminum: 2, rubber: 2 } },
+  BRA: { name: "ブラジル", region: "americas_me", capital: "リオデジャネイロ", industry: 20, milFactory: 1, dockyard: 1, stability: 65, politicalPower: 55, money: 300, player: false, relation: 5, color: "#90be6d", resources: { oil: 2, steel: 12, aluminum: 4, rubber: 16 } },
+  ARG: { name: "アルゼンチン", region: "americas_me", capital: "ブエノスアイレス", industry: 18, milFactory: 1, dockyard: 1, stability: 70, politicalPower: 55, money: 300, player: false, relation: 10, color: "#577590", resources: { oil: 6, steel: 6, aluminum: 2, rubber: 0 } },
+  TUR: { name: "トルコ", region: "americas_me", capital: "アンカラ", industry: 16, milFactory: 1, dockyard: 1, stability: 70, politicalPower: 60, money: 240, player: false, relation: 5, color: "#f3722c", resources: { oil: 2, steel: 8, aluminum: 4, rubber: 0 } },
+  PER: { name: "イラン", region: "americas_me", capital: "テヘラン", industry: 12, milFactory: 1, dockyard: 0, stability: 60, politicalPower: 50, money: 220, player: false, relation: 5, color: "#80ed99", resources: { oil: 20, steel: 2, aluminum: 0, rubber: 0 } },
+  IRQ: { name: "イラク王国", region: "americas_me", capital: "バグダッド", industry: 10, milFactory: 1, dockyard: 0, stability: 55, politicalPower: 45, money: 180, player: false, relation: 0, color: "#b5838d", resources: { oil: 16, steel: 0, aluminum: 0, rubber: 0 } },
+  SAU: { name: "サウジアラビア", region: "americas_me", capital: "リヤド", industry: 8, milFactory: 0, dockyard: 0, stability: 70, politicalPower: 50, money: 160, player: false, relation: 5, color: "#2d6a4f", resources: { oil: 16, steel: 0, aluminum: 0, rubber: 0 } },
+  EGY: { name: "エジプト王国", region: "americas_me", capital: "カイロ", industry: 12, milFactory: 1, dockyard: 1, stability: 60, politicalPower: 45, money: 200, player: false, relation: 0, color: "#e9c46a", resources: { oil: 4, steel: 2, aluminum: 0, rubber: 0 } },
+  SAF: { name: "南アフリカ連邦", region: "americas_me", capital: "プレトリア", industry: 18, milFactory: 2, dockyard: 1, stability: 75, politicalPower: 60, money: 320, player: false, relation: 0, color: "#f8961e", resources: { oil: 0, steel: 14, aluminum: 4, rubber: 0 } },
+  ETH: { name: "エチオピア帝国", region: "americas_me", capital: "アディスアベバ", industry: 6, milFactory: 0, dockyard: 0, stability: 50, politicalPower: 40, money: 100, player: false, relation: 10, color: "#6a994e", resources: { oil: 0, steel: 2, aluminum: 0, rubber: 2 } }
 };
+
 
 const TRADE_LAWS = {
   free: { id: "free", name: "自由貿易", exportRatio: 0.80, prodBonus: 0.15, researchBonus: 0.10, desc: "資源の80%が市場に出るが、生産速度+15%・研究速度+10%の強力なボーナス。" },
