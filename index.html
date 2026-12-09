@@ -2171,6 +2171,225 @@ const initialProvinces = {
 
   canada:     { name: "カナダ", owner: "CAN", core: "CAN", pts: "110,75 290,75 290,145 110,145", ind: 28, mil: 3, dock: 2, res: { oil: 4, steel: 16, aluminum: 18, rubber: 0 }, adj: ["usa_main"] },
   usa_main:   { name: "アメリカ本土", owner: "USA", core: "USA", pts: "125,145 280,145 280,210 125,210", ind: 85, mil: 9, dock: 7, res: { oil: 42, steel: 38, aluminum: 26, rubber: 4 }, adj: ["canada", "mexico", "hawaii"] },
+  hawaii:     { name: "ハワイ・中部太平洋", owner: "USA", core: "USA", pts: "35,215 80,215 80,250 35,250", ind: 10, mil: 1, dock: 2, res: { oil: 4, steel: 0, aluminum: 0, rubber: 0 }, adj: ["usa_main", "pacific", "philippines"] },
+  mexico:     { name: "メキシコ", owner: "MEX", core: "MEX", pts: "145,210 215,210 215,255 165,255", ind: 16, mil: 1, dock: 1, res: { oil: 16, steel: 6, aluminum: 2, rubber: 2 }, adj: ["usa_main", "brazil"] },
+  brazil:     { name: "ブラジル", owner: "BRA", core: "BRA", pts: "255,275 345,275 345,365 255,365", ind: 20, mil: 1, dock: 1, res: { oil: 2, steel: 12, aluminum: 4, rubber: 16 }, adj: ["mexico", "argentina"] },
+  argentina:  { name: "アルゼンチン", owner: "ARG", core: "ARG", pts: "255,365 310,365 310,445 255,445", ind: 18, mil: 1, dock: 1, res: { oil: 6, steel: 6, aluminum: 2, rubber: 0 }, adj: ["brazil"] }
+};
+
+function getWarState() {
+  if (!gameState.provinces) {
+    gameState.provinces = JSON.parse(JSON.stringify(initialProvinces));
+  }
+  if (!gameState.wars) gameState.wars = [];
+  if (!gameState.activeBattle) gameState.activeBattle = null;
+  if (!gameState.builtBonus) {
+    gameState.builtBonus = { ind: 0, mil: 0, dock: 0, oil: 0, steel: 0, aluminum: 0, rubber: 0 };
+  }
+  return gameState;
+}
+
+function recalculateTerritoryBonuses() {
+  const st = getWarState();
+  const c = getPlayer();
+  let ind = 0, mil = 0, dock = 0;
+  const res = { oil: 0, steel: 0, aluminum: 0, rubber: 0 };
+
+  Object.values(st.provinces).forEach(p => {
+    if (p.owner === "JAP") {
+      const eff = p.core === "JAP" ? 1.0 : 0.5;
+      ind += Math.floor(p.ind * eff);
+      mil += Math.floor(p.mil * eff);
+      dock += Math.floor(p.dock * eff);
+      res.oil += p.res.oil;
+      res.steel += p.res.steel;
+      res.aluminum += p.res.aluminum;
+      res.rubber += p.res.rubber;
+    }
+  });
+
+  c.industry = ind + st.builtBonus.ind;
+  c.milFactory = mil + st.builtBonus.mil;
+  c.dockyard = dock + st.builtBonus.dock;
+  c.resources = {
+    oil: res.oil + st.builtBonus.oil,
+    steel: res.steel + st.builtBonus.steel,
+    aluminum: res.aluminum + st.builtBonus.aluminum,
+    rubber: res.rubber + st.builtBonus.rubber
+  };
+}
+
+buildIndustry = function() {
+  const c = getPlayer();
+  if (c.money < 100) { addLog("資金が不足しています（必要：100）。"); return; }
+  c.money -= 100;
+  getWarState().builtBonus.ind += 1;
+  recalculateTerritoryBonuses();
+  addLog("工業開発計画を実施！基礎工業力が " + c.industry + " に上昇した。");
+  updateUI();
+};
+buildMilFactory = function() {
+  const c = getPlayer();
+  if (c.money < 120) { addLog("資金が不足しています（必要：120）。"); return; }
+  c.money -= 120;
+  getWarState().builtBonus.mil += 1;
+  recalculateTerritoryBonuses();
+  addLog("🏭 軍需工場を新設！（計 " + c.milFactory + " 工場）");
+  updateUI();
+};
+buildDockyard = function() {
+  const c = getPlayer();
+  if (c.money < 120) { addLog("資金が不足しています（必要：120）。"); return; }
+  c.money -= 120;
+  getWarState().builtBonus.dock += 1;
+  recalculateTerritoryBonuses();
+  addLog("⚓ 造船所を新設！（計 " + c.dockyard + " 造船所）");
+  updateUI();
+};
+buildResourceMine = function() {
+  const c = getPlayer();
+  if (c.money < 140) { addLog("資金が不足しています（必要：140）。"); return; }
+  c.money -= 140;
+  getWarState().builtBonus.steel += 2;
+  getWarState().builtBonus.aluminum += 1;
+  recalculateTerritoryBonuses();
+  addLog("⛏️ 国内鉱山・精製所を開発！鉄鋼産出 +2 / アルミ産出 +1。");
+  updateUI();
+};
+buildSyntheticRefinery = function() {
+  const c = getPlayer();
+  if (c.money < 160) { addLog("資金が不足しています（必要：160）。"); return; }
+  c.money -= 160;
+  getWarState().builtBonus.oil += 2;
+  getWarState().builtBonus.rubber += 2;
+  recalculateTerritoryBonuses();
+  addLog("🧪 人造石油・合成ゴム工場を建設！石油産出 +2 / ゴム産出 +2。");
+  updateUI();
+};
+
+function declareWar(targetCode) {
+  const st = getWarState();
+  const c = getPlayer();
+  const target = countries[targetCode];
+  if (!target || st.wars.includes(targetCode)) return;
+  if (c.politicalPower < 25) {
+    addLog("宣戦布告には政治力 25 が必要です。");
+    return;
+  }
+  c.politicalPower -= 25;
+  st.wars.push(targetCode);
+  target.relation = -100;
+  gameState.tradeContracts = (gameState.tradeContracts || []).filter(ct => ct.partner !== targetCode);
+  Object.entries(countries).forEach(([code, ct]) => {
+    if (code !== "JAP" && code !== targetCode) {
+      ct.relation = Math.max(-100, (ct.relation || 0) - 10);
+    }
+  });
+  addLog("⚔️ 【宣戦布告】大日本帝国は「" + target.name + "」に対して宣戦を布告した！");
+  updateUI();
+  if (gameState.selectedPage === "map") renderWorld1936Map();
+}
+
+function setAttackTarget(provId) {
+  const st = getWarState();
+  const prov = st.provinces[provId];
+  if (!prov || prov.owner === "JAP") return;
+  if (!st.wars.includes(prov.owner)) {
+    addLog("⚠️ " + countries[prov.owner].name + "とは交戦状態ではありません。先に宣戦布告してください。");
+    return;
+  }
+  const canReach = prov.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
+  if (!canReach) {
+    addLog("⚠️ 「" + prov.name + "」へは自国領・占領地が隣接していません。");
+    return;
+  }
+  st.activeBattle = { targetProvId: provId, progress: 0 };
+  addLog("🚩 【作戦開始】「" + prov.name + "」への攻略作戦を開始した！");
+  renderWorld1936Map();
+}
+
+function getTotalMilitaryPower() {
+  const prod = getProductionState();
+  const nprod = getNavalProductionState();
+  const res = getResourceBalance();
+  let armyAtk = 0, airAtk = 0, navyAtk = 0;
+  getWeaponCatalog().forEach(w => {
+    const cnt = prod.stockpile[w.id] || 0;
+    if (w.branch === "army" && w.type === "division") armyAtk += w.attack * cnt;
+    if (w.branch === "air" && w.type === "combat") airAtk += w.attack * cnt;
+  });
+  getShipCatalog().forEach(s => {
+    const cnt = nprod.stockpile[s.id] || 0;
+    if (s.type === "warship") navyAtk += s.attack * cnt;
+  });
+  const rawPower = armyAtk + (airAtk * 0.8) + (navyAtk * 0.6);
+  return Math.max(10, Math.round(rawPower * (1 - (res.oilPenalty || 0))));
+}
+
+function updateWarProgress() {
+  const st = getWarState();
+  if (!st.activeBattle) return;
+  const prov = st.provinces[st.activeBattle.targetProvId];
+  if (!prov || prov.owner === "JAP") { st.activeBattle = null; return; }
+
+  const enemy = countries[prov.owner];
+  const myPower = getTotalMilitaryPower();
+  const enemyDefense = (enemy ? enemy.industry * 1.4 : 40) + (prov.ind * 2);
+  const dailyGain = Math.max(1.5, Math.min(18, (myPower / Math.max(25, enemyDefense)) * 4.5));
+  st.activeBattle.progress += dailyGain;
+
+  if (st.activeBattle.progress >= 100) {
+    const oldOwner = prov.owner;
+    prov.owner = "JAP";
+    st.activeBattle = null;
+    recalculateTerritoryBonuses();
+    addLog("🎖️ 【占領完了】「" + prov.name + "」を制圧・占領！資源と工業施設を接収した。");
+    const remaining = Object.values(st.provinces).filter(p => p.owner === oldOwner);
+    if (remaining.length === 0) {
+      st.wars = st.wars.filter(w => w !== oldOwner);
+      addLog("🏳️ 【国家降伏】「" + countries[oldOwner].name + "」は全土を失い降伏した！");
+    }
+  }
+  if (gameState.selectedPage === "map") renderWorld1936Map();
+}
+
+const _origNextDay = nextDay;
+nextDay = function() {
+  _origNextDay();
+  updateWarProgress();
+  updateUI();
+};
+
+const world1936Style = document.createElement("style");
+world1936Style.textContent = "#world-map { width: 100%; background: #0f2233; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); } .map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #132c42; } .map-viewport:active { cursor: grabbing; } .map-canvas { position: relative; width: 100%; transform-origin: 0 0; transition: transform 0.1s ease-out; } .world-svg { width: 100%; height: auto; display: block; user-select: none; } .prov-poly { stroke: #101820; stroke-width: 1.2; cursor: pointer; transition: filter 0.15s, stroke-width 0.15s; } .prov-poly:hover { filter: brightness(1.25); stroke: #fff; stroke-width: 2; } .prov-poly.selected { stroke: #ffd166; stroke-width: 3; filter: brightness(1.2); } .prov-poly.battle { stroke: #ffbe0b; stroke-width: 3.5; } .map-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); } #world1936-info { background: #192632; color: #e5edf4; padding: 14px; border-top: 1px solid var(--border); }";
+document.head.appendChild(world1936Style);
+
+let mapScale = 1, mapX = 0, mapY = 0, selectedProvId = "jap_home", currentWorldFilter = "all";
+
+function renderWorld1936Map() {
+  const container = document.getElementById("world-map");
+  if (!container) return;
+  const st = getWarState();
+
+  let battleBanner = "";
+  if (st.activeBattle) {
+    const bp = st.provinces[st.activeBattle.targetProvId];
+    const pct = Math.min(100, Math.floor(st.activeBattle.progress));
+    battleBanner = '<div style="background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span>🔥 <strong>進軍中：「' + bp.name + '」攻略戦</strong>（占領進捗：' + pct + '% / 自軍総戦力：' + getTotalMilitaryPower() + '）</span><div style="width:180px; background:#101820; height:8px; border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; background:#ffbe0b; height:100%;"></div></div></div>';
+  }
+
+  let polysSvg = "";
+  for (const [id, p] of Object.entries(st.provinces)) {
+    const ownerColor = countries[p.owner] ? countries[p.owner].color : "#555";
+    const isOccupied = p.owner !== p.core;
+    const isSelected = selectedProvId === id;
+    const isBattle = st.activeBattle && st.activeBattle.targetProvId === id;
+    polysSvg += '<polygon class="prov-poly ' + (isSelected ? 'selected' : '') + ' ' + (isBattle ? 'battle' : '') + '" points="' + p.pts + '" fill="' + ownerColor + '" onclick="selectProvince(\'' + id + '\')" />';
+    if (isOccupied) {
+      polysSvg += '<polygon points="' + p.pts + '" fill="url(#occupiedHatch)" pointer-events="none" />';
+    }
+  }
+
 
 // ===================================
 // 12.5 貿易画面・外交画面・資源パネルの描画
