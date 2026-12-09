@@ -2203,144 +2203,85 @@ function renderTrade() {
     { key: "rubber", icon: "🛞", name: "ゴム（航空・機甲）" }
   ];
 
-  let penaltyBanner = "";
+  let banner = "";
   if (res.oilPenalty > 0 || res.prodResourcePenalty > 0 || res.convoyEff < 1) {
-    penaltyBanner = `<div style="background:#3a1d24; border:1px solid #ff6b6b; border-radius:5px; padding:10px; margin-bottom:10px; color:#ffb3b3;">
-      ⚠️ <strong>補給・資源ペナルティ発生中：</strong>
-      ${res.oilPenalty > 0 ? `石油不足により全軍戦闘効率 -${Math.round(res.oilPenalty * 100)}% ／ ` : ""}
-      ${res.prodResourcePenalty > 0 ? `資材不足により生産速度 -${Math.round(res.prodResourcePenalty * 100)}% ／ ` : ""}
-      ${res.convoyEff < 1 ? `輸送船不足により輸入効率 ${Math.round(res.convoyEff * 100)}%` : ""}
-    </div>`;
+    banner = '<div style="background:#3a1d24; border:1px solid #ff6b6b; border-radius:5px; padding:10px; margin-bottom:10px; color:#ffb3b3;">⚠️ <strong>資源・補給ペナルティ発生中：</strong> 石油不足で全軍効率-' + Math.round(res.oilPenalty * 100) + '% / 資材不足で生産速度-' + Math.round(res.prodResourcePenalty * 100) + '%</div>';
   }
 
-  sumEl.innerHTML = penaltyBanner + `
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-      <span>🚢 輸送船団：<strong>${cap.freeConvoys} / ${gameState.convoys || 24} 隻空き</strong>（輸入契約1件につき2隻使用）</span>
-      <button class="action secondary" onclick="buildConvoys()">＋ 輸送船を6隻建造（資金60）</button>
-    </div>
-    <table>
-      <tr><th>資源</th><th>国内産出</th><th>市場流出</th><th>貿易輸入</th><th>消費量</th><th>最終収支</th></tr>
-      ${items.map(it => {
-        const n = res.net[it.key];
-        return `<tr>
-          <td><strong>${it.icon} ${it.name}</strong></td>
-          <td>${res.base[it.key]}</td>
-          <td class="muted">-${res.exported[it.key]}</td>
-          <td style="color:#8ec5fc;">+${res.imported[it.key]}</td>
-          <td>-${res.used[it.key]}</td>
-          <td style="font-weight:bold; color:${n < 0 ? '#ff6b6b' : '#6fd18b'};">${n >= 0 ? '+' + n : n}</td>
-        </tr>`;
-      }).join("")}
-    </table>
-  `;
+  let rows = items.map(it => {
+    const n = res.net[it.key];
+    const col = n < 0 ? "#ff6b6b" : "#6fd18b";
+    return '<tr><td><strong>' + it.icon + ' ' + it.name + '</strong></td><td>' + res.base[it.key] + '</td><td class="muted">-' + res.exported[it.key] + '</td><td style="color:#8ec5fc;">+' + res.imported[it.key] + '</td><td>-' + res.used[it.key] + '</td><td style="font-weight:bold; color:' + col + ';">' + (n >= 0 ? "+" + n : n) + '</td></tr>';
+  }).join("");
 
-  lawEl.innerHTML = `<div class="content-grid">
-    ${Object.values(TRADE_LAWS).map(l => {
-      const isCur = law.id === l.id;
-      return `<div class="info-box" style="${isCur ? 'border-color:var(--gold);' : ''}">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>${l.name}</strong>
-          ${isCur ? '<span style="color:var(--gold); font-weight:bold;">✔ 制定中</span>' : `<button class="action" onclick="changeTradeLaw('${l.id}')">制定（政治力50）</button>`}
-        </div>
-        <p class="muted" style="font-size:12px; margin:6px 0 0;">${l.desc}</p>
-      </div>`;
-    }).join("")}
-  </div>`;
+  sumEl.innerHTML = banner + '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><span>🚢 輸送船団：<strong>' + cap.freeConvoys + ' / ' + (gameState.convoys || 24) + ' 隻空き</strong>（輸入1件につき2隻使用）</span><button class="action secondary" onclick="buildConvoys()">＋ 輸送船を6隻建造（資金60）</button></div><table><tr><th>資源</th><th>国内産出</th><th>市場流出</th><th>貿易輸入</th><th>消費量</th><th>最終収支</th></tr>' + rows + '</table>';
+
+  lawEl.innerHTML = '<div class="content-grid">' + Object.values(TRADE_LAWS).map(l => {
+    const isCur = law.id === l.id;
+    const btn = isCur ? '<span style="color:var(--gold); font-weight:bold;">✔ 制定中</span>' : '<button class="action" onclick="changeTradeLaw(\'' + l.id + '\')">制定（政治力50）</button>';
+    return '<div class="info-box" style="' + (isCur ? "border-color:var(--gold);" : "") + '"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>' + l.name + '</strong>' + btn + '</div><p class="muted" style="font-size:12px; margin:6px 0 0;">' + l.desc + '</p></div>';
+  }).join("") + '</div>';
 
   const contracts = gameState.tradeContracts || [];
-  ctEl.innerHTML = `<div class="info-box" style="border-color:var(--gold);">
-    <h3 style="color:var(--gold); margin-top:0;">📋 締結中の貿易契約（${contracts.length}件）</h3>
-    ${contracts.length === 0 ? '<p class="muted" style="margin:0;">現在締結している貿易契約はありません。</p>' : `
-      <table>
-        <tr><th>相手国</th><th>輸入資源</th><th>対価（貸与・供与）</th><th>期間</th><th>操作</th></tr>
-        ${contracts.map(ct => `<tr>
-          <td>${countries[ct.partner]?.name || ct.partner}</td>
-          <td style="color:#6fd18b;"><strong>${ct.resLabel} +${ct.amount}</strong></td>
-          <td>${ct.payLabel}</td>
-          <td>${ct.daysLeft ? `残り ${ct.daysLeft}日` : "無期限（貸与中）"}</td>
-          <td><button class="action secondary" style="padding:4px 8px; font-size:12px;" onclick="cancelTradeContract('${ct.id}')">${ct.daysLeft ? "破棄" : "解約・返還"}</button></td>
-        </tr>`).join("")}
-      </table>
-    `}
-  </div>`;
+  let ctHtml = '<p class="muted" style="margin:0;">現在締結している貿易契約はありません。</p>';
+  if (contracts.length > 0) {
+    ctHtml = '<table><tr><th>相手国</th><th>輸入資源</th><th>対価（貸与・供与）</th><th>期間</th><th>操作</th></tr>' + contracts.map(ct => {
+      const pName = countries[ct.partner] ? countries[ct.partner].name : ct.partner;
+      const term = ct.daysLeft ? "残り " + ct.daysLeft + "日" : "無期限（貸与中）";
+      const label = ct.daysLeft ? "破棄" : "解約・返還";
+      return '<tr><td>' + pName + '</td><td style="color:#6fd18b;"><strong>' + ct.resLabel + ' +' + ct.amount + '</strong></td><td>' + ct.payLabel + '</td><td>' + term + '</td><td><button class="action secondary" style="padding:4px 8px; font-size:12px;" onclick="cancelTradeContract(\'' + ct.id + '\')">' + label + '</button></td></tr>';
+    }).join("") + '</table>';
+  }
+  ctEl.innerHTML = '<div class="info-box" style="border-color:var(--gold);"><h3 style="color:var(--gold); margin-top:0;">📋 締結中の貿易契約（' + contracts.length + '件）</h3>' + ctHtml + '</div>';
 
   const prod = getProductionState();
   const nprod = getNavalProductionState();
   const weaponOptions = [];
   getWeaponCatalog().forEach(w => {
     const cnt = prod.stockpile[w.id] || 0;
-    if (cnt > 0 && w.type !== "doctrine") weaponOptions.push(`<option value="${w.id}">${w.name}（在庫: ${cnt}）</option>`);
+    if (cnt > 0 && w.type !== "doctrine") weaponOptions.push('<option value="' + w.id + '">' + w.name + '（在庫: ' + cnt + '）</option>');
   });
   getShipCatalog().forEach(s => {
     const cnt = nprod.stockpile[s.id] || 0;
-    if (cnt > 0 && s.type !== "doctrine") weaponOptions.push(`<option value="${s.id}">${s.name}（在庫: ${cnt}）</option>`);
+    if (cnt > 0 && s.type !== "doctrine") weaponOptions.push('<option value="' + s.id + '">' + s.name + '（在庫: ' + cnt + '）</option>');
   });
 
+  const optHtml = weaponOptions.length > 0 ? weaponOptions.join("") : '<option value="">輸出可能な余剰兵器がありません</option>';
   const partners = Object.entries(countries).filter(([code]) => code !== "JAP");
-  mktEl.innerHTML = `
-    <div class="info-box" style="margin-bottom:12px;">
-      <h3 style="margin-top:0;">✈️🚢 余剰兵器の輸出バーター設定（180日間 資源+8）</h3>
-      <p class="muted" style="font-size:12px;">引き渡す余剰兵器を選択してから、下表の「兵器バーター」ボタンを押してください。</p>
-      <select id="barterWeaponSelect" style="width:100%; max-width:420px;">
-        ${weaponOptions.length > 0 ? weaponOptions.join("") : '<option value="">輸出可能な余剰兵器がありません</option>'}
-      </select>
-    </div>
-    <table>
-      <tr><th>輸出国（関係値）</th><th>輸出可能資源</th><th>工場・工業力貸与で輸入（資源+8）</th><th>兵器バーター（180日）</th></tr>
-      ${partners.map(([code, ct]) => {
-        const rel = ct.relation || 0;
-        const blocked = rel <= -20;
-        const r = ct.resources || {};
-        const resBtns = [
-          { k: "oil", label: "🛢️石油", v: r.oil || 0 },
-          { k: "steel", label: "🔩鉄鋼", v: r.steel || 0 },
-          { k: "aluminum", label: "✈️アルミ", v: r.aluminum || 0 },
-          { k: "rubber", label: "🛞ゴム", v: r.rubber || 0 }
-        ].filter(x => x.v >= 8);
+  const partnerRows = partners.map(([code, ct]) => {
+    const rel = ct.relation || 0;
+    const blocked = rel <= -20;
+    const r = ct.resources || {};
+    const resBtns = [
+      { k: "oil", label: "🛢️石油", v: r.oil || 0 },
+      { k: "steel", label: "🔩鉄鋼", v: r.steel || 0 },
+      { k: "aluminum", label: "✈️アルミ", v: r.aluminum || 0 },
+      { k: "rubber", label: "🛞ゴム", v: r.rubber || 0 }
+    ].filter(x => x.v >= 8);
 
-        return `<tr>
-          <td><strong>${ct.name}</strong><br><span style="font-size:12px; color:${rel <= -50 ? '#ff6b6b' : rel <= -20 ? '#f08a5d' : '#6fd18b'};">関係値: ${rel} ${rel <= -50 ? '[禁輸中]' : blocked ? '[貿易不可]' : ''}</span></td>
-          <td style="font-size:12px;">🛢️${r.oil||0} 🔩${r.steel||0} ✈️${r.aluminum||0} 🛞${r.rubber||0}</td>
-          <td>${blocked ? '<span class="muted">関係悪化により不可</span>' : resBtns.map(b => `
-            <div style="margin-bottom:4px;">
-              <span style="font-size:12px;">${b.label}:</span>
-              <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade('${code}','${b.k}','industry')">工業力1</button>
-              <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade('${code}','${b.k}','milFactory')">軍需1</button>
-              <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade('${code}','${b.k}','dockyard')">造船1</button>
-            </div>`).join("")}
-          </td>
-          <td>${blocked ? '-' : resBtns.map(b => `
-            <button class="action gold" style="padding:4px 7px; font-size:11px; margin:2px;" onclick="createWeaponBarterTrade('${code}','${b.k}')">${b.label}+8</button>
-          `).join("")}</td>
-        </tr>`;
-      }).join("")}
-    </table>
-  `;
+    const relColor = rel <= -50 ? "#ff6b6b" : rel <= -20 ? "#f08a5d" : "#6fd18b";
+    const relTag = rel <= -50 ? "[禁輸中]" : blocked ? "[貿易不可]" : "";
+    const facCol = blocked ? '<span class="muted">関係悪化により不可</span>' : resBtns.map(b => '<div style="margin-bottom:4px;"><span style="font-size:12px;">' + b.label + ':</span> <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade(\'' + code + '\',\'' + b.k + '\',\'industry\')">工業力1</button> <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade(\'' + code + '\',\'' + b.k + '\',\'milFactory\')">軍需1</button> <button class="action secondary" style="padding:3px 6px; font-size:11px;" onclick="createFactoryTrade(\'' + code + '\',\'' + b.k + '\',\'dockyard\')">造船1</button></div>').join("");
+    const barCol = blocked ? "-" : resBtns.map(b => '<button class="action gold" style="padding:4px 7px; font-size:11px; margin:2px;" onclick="createWeaponBarterTrade(\'' + code + '\',\'' + b.k + '\')">' + b.label + '+8</button>').join("");
+
+    return '<tr><td><strong>' + ct.name + '</strong><br><span style="font-size:12px; color:' + relColor + ';">関係値: ' + rel + ' ' + relTag + '</span></td><td style="font-size:12px;">🛢️' + (r.oil || 0) + ' 🔩' + (r.steel || 0) + ' ✈️' + (r.aluminum || 0) + ' 🛞' + (r.rubber || 0) + '</td><td>' + facCol + '</td><td>' + barCol + '</td></tr>';
+  }).join("");
+
+  mktEl.innerHTML = '<div class="info-box" style="margin-bottom:12px;"><h3 style="margin-top:0;">✈️🚢 余剰兵器の輸出バーター設定（180日間 資源+8）</h3><p class="muted" style="font-size:12px;">引き渡す余剰兵器を選択してから、下表の「兵器バーター」ボタンを押してください。</p><select id="barterWeaponSelect" style="width:100%; max-width:420px;">' + optHtml + '</select></div><table><tr><th>輸出国（関係値）</th><th>輸出可能資源</th><th>工場・工業力貸与で輸入（資源+8）</th><th>兵器バーター（180日）</th></tr>' + partnerRows + '</table>';
 }
 
 function renderDiplomacy() {
   const container = document.getElementById("diplomacyTableContainer");
   if (!container) return;
   const partners = Object.entries(countries).filter(([code]) => code !== "JAP");
-  container.innerHTML = `<table>
-    <tr><th>国家</th><th>関係値</th><th>貿易状態</th><th>外交工作</th></tr>
-    ${partners.map(([code, ct]) => {
-      const rel = ct.relation || 0;
-      const status = rel <= -50 ? '<span style="color:#ff6b6b;">🚫 対日禁輸発動中</span>'
-        : rel <= -20 ? '<span style="color:#f08a5d;">⚠️ 警戒（新規貿易不可）</span>'
-        : '<span style="color:#6fd18b;">✔ 貿易可能</span>';
-      return `<tr>
-        <td><strong>${ct.name}</strong></td>
-        <td><strong>${rel}</strong></td>
-        <td>${status}</td>
-        <td>
-          <button class="action" style="padding:5px 9px; font-size:12px;" onclick="improveRelation('${code}')">関係改善（政治力15）</button>
-          <button class="action secondary" style="padding:5px 9px; font-size:12px;" onclick="worsenRelation('${code}')">強硬外交（-20）</button>
-        </td>
-      </tr>`;
-    }).join("")}
-  </table>`;
+  const rows = partners.map(([code, ct]) => {
+    const rel = ct.relation || 0;
+    const status = rel <= -50 ? '<span style="color:#ff6b6b;">🚫 対日禁輸発動中</span>' : rel <= -20 ? '<span style="color:#f08a5d;">⚠️ 警戒（新規貿易不可）</span>' : '<span style="color:#6fd18b;">✔ 貿易可能</span>';
+    return '<tr><td><strong>' + ct.name + '</strong></td><td><strong>' + rel + '</strong></td><td>' + status + '</td><td><button class="action" style="padding:5px 9px; font-size:12px;" onclick="improveRelation(\'' + code + '\')">関係改善（政治力15）</button> <button class="action secondary" style="padding:5px 9px; font-size:12px;" onclick="worsenRelation(\'' + code + '\')">強硬外交（-20）</button></td></tr>';
+  }).join("");
+  container.innerHTML = '<table><tr><th>国家</th><th>関係値</th><th>貿易状態</th><th>外交工作</th></tr>' + rows + '</table>';
 }
+
 
 // ===================================
 // 13. ゲーム初期化
