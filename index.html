@@ -1480,7 +1480,7 @@ function renderResearch() {
 
 function getWeaponCatalog() {
   const baseWeapons = [
-    { id: "w_init", branch: "air", type: "combat", name: "九五式艦上戦闘機（初期装備）", reqTech: null, attack: 18, speed: 340, cost: 25 },
+    { id: "w_init", branch: "air", type: "combat", name: "九五式艦上戦闘機（初期装備）", reqTech: null, attack: 18, speed: 38, cost: 25 },
     { id: "a_init", branch: "army", type: "division", name: "歩兵師団（初期編成）", reqTech: null, attack: 18, speed: 12, cost: 18 }
   ];
   const techWeapons = japaneseAirTree.filter(t => t.weapon !== null).map(t => ({
