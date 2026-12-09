@@ -2119,144 +2119,59 @@ function loadGame() {
 }
 
 // ===================================
-// 12. 1936年世界地図システム（IMG_2970.jpeg 対応）
+// 12. ボタンなし直接タップ世界地図＆戦争・占領システム
 // ===================================
 
-const world1936CountryNames = {
-  JAP: "大日本帝国",
-  GER: "ドイツ国",
-  ENG: "イギリス",
-  FRA: "フランス共和国",
-  USA: "アメリカ合衆国",
-  SOV: "ソビエト連邦",
-  CHI: "中華民国",
-  ITA: "イタリア王国"
-};
+const initialProvinces = {
+  jap_home:   { name: "日本本土・朝鮮・台湾", owner: "JAP", core: "JAP", pts: "845,165 875,155 880,195 855,225 830,225 835,185", ind: 35, mil: 4, dock: 3, res: { oil: 1, steel: 4, aluminum: 1, rubber: 0 }, adj: ["manchuria", "pacific", "china_south"] },
+  manchuria:  { name: "満州・奉天", owner: "JAP", core: "JAP", pts: "800,130 845,130 845,165 805,165", ind: 15, mil: 1, dock: 1, res: { oil: 1, steel: 4, aluminum: 1, rubber: 0 }, adj: ["jap_home", "china_north", "siberia"] },
+  pacific:    { name: "南洋群島・サイパン", owner: "JAP", core: "JAP", pts: "875,235 925,235 925,275 875,275", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["jap_home", "philippines", "hawaii", "australia"] },
 
-const world1936CountryPins = {
-  JAP: { x: 85.5, y: 39.5 },
-  GER: { x: 51.5, y: 27.5 },
-  ENG: { x: 47.0, y: 26.5 },
-  FRA: { x: 48.5, y: 31.0 },
-  USA: { x: 21.0, y: 35.0 },
-  SOV: { x: 67.0, y: 22.0 },
-  CHI: { x: 77.5, y: 41.5 },
-  ITA: { x: 51.8, y: 34.5 }
-};
+  china_north:{ name: "華北・北京", owner: "CHI", core: "CHI", pts: "745,155 805,155 805,190 745,190", ind: 10, mil: 1, dock: 0, res: { oil: 1, steel: 6, aluminum: 1, rubber: 0 }, adj: ["manchuria", "china_south"] },
+  china_south:{ name: "華中・華南・南京", owner: "CHI", core: "CHI", pts: "735,190 810,190 810,235 745,235", ind: 15, mil: 1, dock: 1, res: { oil: 1, steel: 4, aluminum: 1, rubber: 2 }, adj: ["china_north", "jap_home", "indochina", "siam"] },
+  siam:       { name: "シャム（タイ）", owner: "SIA", core: "SIA", pts: "735,235 760,235 760,270 735,270", ind: 10, mil: 1, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 8 }, adj: ["china_south", "indochina", "malaya", "india"] },
+  indochina:  { name: "仏領インドシナ", owner: "FRA", core: "FRA", pts: "760,235 785,235 785,270 760,270", ind: 5, mil: 0, dock: 1, res: { oil: 2, steel: 4, aluminum: 2, rubber: 16 }, adj: ["china_south", "siam", "philippines"] },
+  malaya:     { name: "英領マレー・シンガポール", owner: "ENG", core: "ENG", pts: "735,270 765,270 765,295 735,295", ind: 8, mil: 0, dock: 2, res: { oil: 6, steel: 2, aluminum: 4, rubber: 24 }, adj: ["siam", "dutch_ei", "india"] },
+  dutch_ei:   { name: "オランダ領東インド（蘭印）", owner: "HOL", core: "HOL", pts: "755,295 845,295 845,330 755,330", ind: 10, mil: 1, dock: 1, res: { oil: 24, steel: 2, aluminum: 2, rubber: 28 }, adj: ["malaya", "philippines", "australia"] },
+  philippines:{ name: "フィリピン（米自治領）", owner: "USA", core: "USA", pts: "815,240 845,240 845,285 815,285", ind: 5, mil: 0, dock: 1, res: { oil: 2, steel: 2, aluminum: 2, rubber: 4 }, adj: ["indochina", "dutch_ei", "pacific", "hawaii"] },
+  india:      { name: "英領インド帝国", owner: "ENG", core: "ENG", pts: "665,195 735,195 735,265 680,265", ind: 22, mil: 2, dock: 1, res: { oil: 2, steel: 10, aluminum: 6, rubber: 8 }, adj: ["siam", "malaya", "iran"] },
+  australia:  { name: "オーストラリア", owner: "AST", core: "AST", pts: "810,340 900,340 900,415 810,415", ind: 22, mil: 2, dock: 2, res: { oil: 0, steel: 12, aluminum: 6, rubber: 0 }, adj: ["dutch_ei", "pacific", "newzealand"] },
+  newzealand: { name: "ニュージーランド", owner: "NZL", core: "NZL", pts: "920,400 955,400 955,440 920,440", ind: 10, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["australia"] },
 
-const world1936Style = document.createElement("style");
-world1936Style.textContent = `
-#world-map { width: 100%; background: #2f4858; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); }
-.map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #2f4858; }
-.map-viewport:active { cursor: grabbing; }
-.map-canvas { position: relative; width: 100%; transform-origin: 0 0; transition: transform 0.1s ease-out; }
-.map-canvas img { width: 100%; display: block; user-select: none; -webkit-user-drag: none; }
-.country-pin { position: absolute; transform: translate(-50%, -50%); background: rgba(24, 38, 50, 0.88); color: #fff; border: 1.5px solid var(--gold); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.5); transition: transform 0.15s, background 0.15s; }
-.country-pin:hover, .country-pin.selected { background: var(--gold); color: #101820; transform: translate(-50%, -50%) scale(1.15); z-index: 10; }
-.map-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); }
-#world1936-info { background: #192632; color: #e5edf4; padding: 12px; margin-top: 10px; border-radius: 5px; border: 1px solid var(--border); line-height: 1.8; white-space: pre-line; }
-`;
-document.head.appendChild(world1936Style);
+  iran:       { name: "イラン", owner: "PER", core: "PER", pts: "615,180 665,180 665,225 615,225", ind: 12, mil: 1, dock: 0, res: { oil: 20, steel: 2, aluminum: 0, rubber: 0 }, adj: ["india", "iraq", "turkey", "soviet_west"] },
+  iraq:       { name: "イラク王国", owner: "IRQ", core: "IRQ", pts: "585,185 615,185 615,215 585,215", ind: 10, mil: 1, dock: 0, res: { oil: 16, steel: 0, aluminum: 0, rubber: 0 }, adj: ["iran", "saudi", "turkey", "egypt"] },
+  saudi:      { name: "サウジアラビア", owner: "SAU", core: "SAU", pts: "575,215 625,215 625,260 575,260", ind: 8, mil: 0, dock: 0, res: { oil: 16, steel: 0, aluminum: 0, rubber: 0 }, adj: ["iraq", "egypt"] },
+  turkey:     { name: "トルコ", owner: "TUR", core: "TUR", pts: "550,160 610,160 610,185 550,185", ind: 16, mil: 1, dock: 1, res: { oil: 2, steel: 8, aluminum: 4, rubber: 0 }, adj: ["iran", "iraq", "greece", "soviet_west"] },
+  egypt:      { name: "エジプト王国", owner: "EGY", core: "EGY", pts: "535,210 575,210 575,250 535,250", ind: 12, mil: 1, dock: 1, res: { oil: 4, steel: 2, aluminum: 0, rubber: 0 }, adj: ["iraq", "saudi", "libya", "ethiopia"] },
+  libya:      { name: "伊領リビア・北アフリカ", owner: "ITA", core: "ITA", pts: "485,205 535,205 535,245 485,245", ind: 4, mil: 0, dock: 0, res: { oil: 2, steel: 0, aluminum: 0, rubber: 0 }, adj: ["egypt", "fr_africa", "italy"] },
+  fr_africa:  { name: "仏領西・赤道アフリカ", owner: "FRA", core: "FRA", pts: "435,200 485,200 510,295 435,280", ind: 5, mil: 0, dock: 0, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["libya", "congo", "france"] },
+  congo:      { name: "ベルギー領コンゴ", owner: "BEL", core: "BEL", pts: "510,280 555,280 555,330 510,330", ind: 4, mil: 0, dock: 0, res: { oil: 0, steel: 4, aluminum: 2, rubber: 8 }, adj: ["fr_africa", "ethiopia", "south_af"] },
+  ethiopia:   { name: "エチオピア帝国", owner: "ETH", core: "ETH", pts: "555,250 595,250 595,285 555,285", ind: 6, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 2 }, adj: ["egypt", "congo"] },
+  south_af:   { name: "南アフリカ連邦", owner: "SAF", core: "SAF", pts: "515,330 565,330 565,395 515,395", ind: 18, mil: 2, dock: 1, res: { oil: 0, steel: 14, aluminum: 4, rubber: 0 }, adj: ["congo"] },
 
-let mapScale = 1, mapX = 0, mapY = 0;
+  uk:         { name: "イギリス本土", owner: "ENG", core: "ENG", pts: "445,110 472,110 472,145 445,145", ind: 55, mil: 5, dock: 7, res: { oil: 8, steel: 12, aluminum: 6, rubber: 0 }, adj: ["france", "norway"] },
+  france:     { name: "フランス本土", owner: "FRA", core: "FRA", pts: "455,145 490,145 490,175 455,175", ind: 55, mil: 6, dock: 4, res: { oil: 2, steel: 16, aluminum: 16, rubber: 0 }, adj: ["uk", "spain", "benelux", "germany", "italy", "switz"] },
+  spain:      { name: "スペイン", owner: "SPR", core: "SPR", pts: "435,170 465,170 465,198 435,198", ind: 22, mil: 2, dock: 2, res: { oil: 0, steel: 12, aluminum: 4, rubber: 0 }, adj: ["france", "portugal"] },
+  portugal:   { name: "ポルトガル", owner: "POR", core: "POR", pts: "422,172 435,172 435,198 422,198", ind: 12, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 2, rubber: 2 }, adj: ["spain"] },
+  benelux:    { name: "オランダ・ベルギー本土", owner: "HOL", core: "HOL", pts: "482,130 500,130 500,148 482,148", ind: 30, mil: 3, dock: 3, res: { oil: 0, steel: 8, aluminum: 4, rubber: 0 }, adj: ["france", "germany"] },
+  switz:      { name: "スイス", owner: "SWI", core: "SWI", pts: "488,155 505,155 505,168 488,168", ind: 18, mil: 2, dock: 0, res: { oil: 0, steel: 4, aluminum: 8, rubber: 0 }, adj: ["france", "germany", "italy"] },
+  germany:    { name: "ドイツ国", owner: "GER", core: "GER", pts: "500,122 542,122 542,155 500,155", ind: 65, mil: 8, dock: 4, res: { oil: 4, steel: 28, aluminum: 16, rubber: 0 }, adj: ["france", "benelux", "switz", "italy", "czech", "poland", "sweden"] },
+  italy:      { name: "イタリア本土", owner: "ITA", core: "ITA", pts: "498,168 525,168 525,202 498,202", ind: 38, mil: 4, dock: 5, res: { oil: 0, steel: 12, aluminum: 10, rubber: 0 }, adj: ["france", "switz", "germany", "yugo", "libya"] },
+  norway:     { name: "ノルウェー", owner: "NOR", core: "NOR", pts: "488,70 510,70 510,115 488,115", ind: 14, mil: 1, dock: 2, res: { oil: 0, steel: 8, aluminum: 12, rubber: 0 }, adj: ["sweden", "uk"] },
+  sweden:     { name: "スウェーデン", owner: "SWE", core: "SWE", pts: "510,70 535,70 535,118 510,118", ind: 22, mil: 2, dock: 2, res: { oil: 0, steel: 24, aluminum: 4, rubber: 0 }, adj: ["norway", "finland", "germany"] },
+  finland:    { name: "フィンランド", owner: "FIN", core: "FIN", pts: "535,68 565,68 565,112 535,112", ind: 14, mil: 1, dock: 1, res: { oil: 0, steel: 6, aluminum: 2, rubber: 0 }, adj: ["sweden", "soviet_west"] },
+  poland:     { name: "ポーランド", owner: "POL", core: "POL", pts: "542,122 575,122 575,148 542,148", ind: 26, mil: 3, dock: 1, res: { oil: 4, steel: 14, aluminum: 2, rubber: 0 }, adj: ["germany", "czech", "romania", "soviet_west"] },
+  czech:      { name: "チェコスロバキア", owner: "CZE", core: "CZE", pts: "525,148 555,148 555,160 525,160", ind: 28, mil: 4, dock: 0, res: { oil: 0, steel: 14, aluminum: 4, rubber: 0 }, adj: ["germany", "poland", "hungary"] },
+  hungary:    { name: "ハンガリー", owner: "HUN", core: "HUN", pts: "535,160 560,160 560,172 535,172", ind: 16, mil: 2, dock: 0, res: { oil: 2, steel: 6, aluminum: 12, rubber: 0 }, adj: ["czech", "romania", "yugo"] },
+  romania:    { name: "ルーマニア", owner: "ROM", core: "ROM", pts: "560,152 588,152 588,175 560,175", ind: 18, mil: 2, dock: 1, res: { oil: 20, steel: 6, aluminum: 2, rubber: 0 }, adj: ["poland", "hungary", "yugo", "soviet_west"] },
+  yugo:       { name: "ユーゴスラビア", owner: "YUG", core: "YUG", pts: "525,172 558,172 558,190 525,190", ind: 16, mil: 1, dock: 1, res: { oil: 0, steel: 8, aluminum: 8, rubber: 0 }, adj: ["italy", "hungary", "romania", "greece"] },
+  greece:     { name: "ギリシャ", owner: "GRE", core: "GRE", pts: "538,190 562,190 562,210 538,210", ind: 12, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 6, rubber: 0 }, adj: ["yugo", "turkey"] },
+  soviet_west:{ name: "ソ連（欧州ロシア）", owner: "SOV", core: "SOV", pts: "565,75 680,75 680,175 588,175 575,122", ind: 55, mil: 7, dock: 2, res: { oil: 26, steel: 20, aluminum: 8, rubber: 0 }, adj: ["finland", "poland", "romania", "turkey", "iran", "siberia"] },
+  siberia:    { name: "ソ連（シベリア・極東）", owner: "SOV", core: "SOV", pts: "680,75 860,75 860,130 680,130", ind: 20, mil: 2, dock: 1, res: { oil: 6, steel: 8, aluminum: 4, rubber: 0 }, adj: ["soviet_west", "manchuria"] },
 
-function renderWorld1936Map() {
-  const container = document.getElementById("world-map");
-  if (!container) return;
+  canada:     { name: "カナダ", owner: "CAN", core: "CAN", pts: "110,75 290,75 290,145 110,145", ind: 28, mil: 3, dock: 2, res: { oil: 4, steel: 16, aluminum: 18, rubber: 0 }, adj: ["usa_main"] },
+  usa_main:   { name: "アメリカ本土", owner: "USA", core: "USA", pts: "125,145 280,145 280,210 125,210", ind: 85, mil: 9, dock: 7, res: { oil: 42, steel: 38, aluminum: 26, rubber: 4 }, adj: ["canada", "mexico", "hawaii"] },
 
-  container.innerHTML = `
-    <div class="map-toolbar">
-      <span class="muted">🖱️ ドラッグで移動 / ボタンで拡大・縮小</span>
-      <div>
-        <button class="action secondary" onclick="zoomMap(0.4)">＋ 拡大</button>
-        <button class="action secondary" onclick="zoomMap(-0.4)">－ 縮小</button>
-        <button class="action secondary" onclick="resetMap()">リセット</button>
-      </div>
-    </div>
-    <div class="map-viewport" id="mapViewport">
-      <div class="map-canvas" id="mapCanvas">
-        <img src="./IMG_2970.jpeg" alt="1936年世界地図">
-        <div id="mapPins"></div>
-      </div>
-    </div>
-  `;
-
-  const pinsContainer = document.getElementById("mapPins");
-  for (const [code, pos] of Object.entries(world1936CountryPins)) {
-    const pin = document.createElement("button");
-    pin.className = "country-pin";
-    pin.style.left = pos.x + "%";
-    pin.style.top = pos.y + "%";
-    pin.textContent = countries[code]?.name || code;
-    pin.onclick = (e) => {
-      e.stopPropagation();
-      document.querySelectorAll(".country-pin").forEach(p => p.classList.remove("selected"));
-      pin.classList.add("selected");
-      showWorld1936CountryByCode(code);
-    };
-    pinsContainer.appendChild(pin);
-  }
-
-  setupMapDrag();
-
-  const info = document.createElement("div");
-  info.id = "world1936-info";
-  info.textContent = "地図上の国名ボタンをクリックして詳細を表示します。";
-  container.appendChild(info);
-}
-
-function updateMapTransform() {
-  const canvas = document.getElementById("mapCanvas");
-  if (canvas) canvas.style.transform = `translate(${mapX}px, ${mapY}px) scale(${mapScale})`;
-}
-
-function zoomMap(delta) {
-  mapScale = Math.max(1, Math.min(4, mapScale + delta));
-  if (mapScale === 1) { mapX = 0; mapY = 0; }
-  updateMapTransform();
-}
-
-function resetMap() {
-  mapScale = 1; mapX = 0; mapY = 0;
-  updateMapTransform();
-}
-
-function setupMapDrag() {
-  const viewport = document.getElementById("mapViewport");
-  if (!viewport) return;
-  let isDragging = false, startX = 0, startY = 0;
-
-  viewport.addEventListener("mousedown", (e) => {
-    if (mapScale <= 1) return;
-    isDragging = true;
-    startX = e.clientX - mapX;
-    startY = e.clientY - mapY;
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (!isDragging) return;
-    mapX = e.clientX - startX;
-    mapY = e.clientY - startY;
-    updateMapTransform();
-  });
-  window.addEventListener("mouseup", () => { isDragging = false; });
-}
-
-function showWorld1936CountryByCode(code) {
-  const name = world1936CountryNames[code] || code;
-  const country = countries[code];
-  const info = document.getElementById("world1936-info");
-  if (!info) return;
-
-  info.textContent = [
-    `【${name}】`,
-    country ? `首都：${country.capital}` : "",
-    country ? `工業力：${country.industry} / 国民安定度：${country.stability}%` : ""
-  ].filter(Boolean).join("\n");
-}
-
-document.querySelector('[data-page="map"]').addEventListener("click", () => {
-  renderWorld1936Map();
-});
 // ===================================
 // 12.5 貿易画面・外交画面・資源パネルの描画
 // ===================================
