@@ -3076,6 +3076,63 @@ Object.assign(geoBounds, {
   siberia_mid:  [88.0,  128.0, 68.0, 48.8]
 });
 applyGeoProjection(getWarState().provinces);
+const ISO_TO_COUNTRY = {
+  "392": "JAP", "156": "CHI", "764": "SIA", "036": "AST", "554": "NZL",
+  "276": "GER", "826": "ENG", "250": "FRA", "380": "ITA", "643": "SOV",
+  "528": "HOL", "056": "BEL", "724": "SPR", "620": "POR", "756": "SWI",
+  "752": "SWE", "578": "NOR", "246": "FIN", "616": "POL", "203": "CZE",
+  "348": "HUN", "642": "ROM", "300": "GRE", "372": "IRE", "208": "DEN",
+  "040": "AUS", "100": "BUL", "008": "ALB", "233": "EST", "428": "LAT",
+  "440": "LIT", "442": "LUX", "840": "USA", "124": "CAN", "484": "MEX",
+  "076": "BRA", "032": "ARG", "792": "TUR", "364": "PER", "368": "IRQ",
+  "682": "SAU", "818": "EGY", "710": "SAF", "231": "ETH", "862": "VEN",
+  "170": "COL", "604": "PRU", "152": "CHL", "068": "BOL", "192": "CUB",
+  "430": "LIB"
+};
+
+let worldCountryShapes = null;
+
+ensureWorldCoastline = function() {
+  if (worldCountryShapes || worldCoastPromise || typeof topojson === "undefined") {
+    return worldCoastPromise;
+  }
+  const atlasUrl = "https://" + "cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
+  worldCoastPromise = fetch(atlasUrl)
+    .then(r => r.json())
+    .then(topo => {
+      const land = topojson.feature(topo, topo.objects.land);
+      const geoms = land.type === "FeatureCollection" ? land.features.map(f => f.geometry) : [land.geometry];
+      worldLandPathD = geoms.flatMap(g =>
+        g.type === "Polygon" ? g.coordinates.map(ringToPath) :
+        g.type === "MultiPolygon" ? g.coordinates.flatMap(p => p.map(ringToPath)) : []
+      ).join(" ");
+
+      const fc = topojson.feature(topo, topo.objects.countries);
+      worldCountryShapes = fc.features.map(f => {
+        const g = f.geometry;
+        const rings = g.type === "Polygon" ? g.coordinates :
+          g.type === "MultiPolygon" ? g.coordinates.flatMap(p => p) : [];
+        return { iso: String(f.id || "").padStart(3, "0"), d: rings.map(ringToPath).join(" ") };
+      });
+      if (gameState.selectedPage === "map") renderWorld1936Map();
+    })
+    .catch(() => {});
+  return worldCoastPromise;
+};
+
+const _origRenderWorld1936Map = renderWorld1936Map;
+renderWorld1936Map = function() {
+  _origRenderWorld1936Map();
+  if (!worldCountryShapes) return;
+  const g = document.querySelector("#world-map svg g[clip-path]");
+  if (!g) return;
+  const baseHtml = worldCountryShapes.map(s => {
+    const code = ISO_TO_COUNTRY[s.iso];
+    const fill = code && countries[code] ? countries[code].color : "#243544";
+    return `<path d="${s.d}" fill="${fill}" opacity="0.55" stroke="#101820" stroke-width="0.6" pointer-events="none" />`;
+  }).join("");
+  g.insertAdjacentHTML("afterbegin", baseHtml);
+};
 
 initializeGame();
 </script>
