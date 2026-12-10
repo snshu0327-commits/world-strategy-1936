@@ -3025,6 +3025,23 @@ getProvCenter = function(p) {
   return _origGetProvCenter(p);
 };
 applyGeoProjection(getWarState().provinces);
+ringToPath = function(ring) {
+  let d = "";
+  let prevLon = ring[0][0];
+  let adjLon = prevLon;
+  for (let i = 0; i < ring.length; i++) {
+    const lon = ring[i][0];
+    const lat = ring[i][1];
+    let diff = lon - prevLon;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    adjLon += diff;
+    prevLon = lon;
+    const [x, y] = lonLatToSvg(adjLon, lat);
+    d += (i === 0 ? "M" : "L") + x + "," + y;
+  }
+  return d + "Z";
+};
 
 initializeGame();
 </script>
