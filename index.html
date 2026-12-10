@@ -3216,6 +3216,42 @@ renderWorld1936Map = function() {
   });
 };
 if (gameState.selectedPage === "map") renderWorld1936Map();
+function clampMapOffset() {
+  const viewport = document.getElementById("mapViewport");
+  if (!viewport) return;
+  const minX = viewport.clientWidth * (1 - mapScale);
+  const minY = viewport.clientHeight * (1 - mapScale);
+  mapX = Math.min(0, Math.max(minX, mapX));
+  mapY = Math.min(0, Math.max(minY, mapY));
+}
+
+const _origUpdateMapTransform = updateMapTransform;
+updateMapTransform = function() {
+  clampMapOffset();
+  _origUpdateMapTransform();
+};
+
+const _origSetupMapDrag = setupMapDrag;
+setupMapDrag = function() {
+  _origSetupMapDrag();
+  const viewport = document.getElementById("mapViewport");
+  if (!viewport) return;
+  let dragging = false, sx = 0, sy = 0;
+  viewport.addEventListener("touchstart", (e) => {
+    if (mapScale <= 1 || e.touches.length !== 1) return;
+    dragging = true;
+    sx = e.touches[0].clientX - mapX;
+    sy = e.touches[0].clientY - mapY;
+  }, { passive: true });
+  viewport.addEventListener("touchmove", (e) => {
+    if (!dragging || e.touches.length !== 1) return;
+    e.preventDefault();
+    mapX = e.touches[0].clientX - sx;
+    mapY = e.touches[0].clientY - sy;
+    updateMapTransform();
+  }, { passive: false });
+  viewport.addEventListener("touchend", () => { dragging = false; });
+};
 
 initializeGame();
 </script>
