@@ -3476,6 +3476,7 @@ replaceCountryGrid("CAN", [
   ["can_e", "usa_mw"],
   ["can_e", "usa_ne"]
 ]);
+if (false)
 
 replaceCountryGrid("AST", [
   { id: "ast_wa", name: "西オーストラリア",     b: [113.0, 129.0, -13.0, -35.5], ind: 2, mil: 0, dock: 0, res: { steel: 3 } },
@@ -3586,6 +3587,34 @@ if (gameState.selectedPage === "map") renderWorld1936Map();
   if (gameState.selectedPage === "map") renderWorld1936Map();
 })();
 
+(() => {
+  const st = typeof getWarState === "function" ? getWarState() : null;
+  const provs = st && st.provinces;
+  if (!provs || typeof provs !== "object" || Array.isArray(provs)) return;
+
+  const KEEP_RE = /^(island|pac_|ph_)/;
+  const isProtected = (p) =>
+    Boolean(p && (p.island || p.islandCoords || KEEP_RE.test(String(p.id || ""))));
+
+  const cells = [
+    { id: "ast_wa", name: "西オーストラリア", b: [113.0, 129.0, -13.0, -35.5], ind: 2, mil: 0, dock: 0, res: 2 },
+    { id: "ast_nt", name: "北部準州・ダーウィン", b: [129.0, 138.0, -11.0, -26.0], ind: 1, mil: 0, dock: 1, res: 1 },
+    { id: "ast_sa", name: "南オーストラリア", b: [129.0, 141.0, -26.0, -38.5], ind: 3, mil: 1, dock: 0, res: 1 },
+    { id: "ast_ql", name: "クイーンズランド", b: [138.0, 154.0, -10.5, -29.0], ind: 3, mil: 1, dock: 1, res: 2 },
+    { id: "ast_ns", name: "シドニー・南東部", b: [141.0, 154.0, -29.0, -39.5], ind: 6, mil: 2, dock: 2, res: 2 },
+  ];
+
+  const sample = Object.values(provs).find((p) => p && p.owner === "AST" && !isProtected(p)) || {};
+  for (const id of Object.keys(provs)) {
+    const p = provs[id];
+    if (p && p.owner === "AST" && !isProtected(p)) delete provs[id];
+  }
+  for (const c of cells) {
+    provs[c.id] = { ...sample, ...c, owner: "AST", core: "AST" };
+  }
+
+  if (typeof renderWorld1936Map === "function") renderWorld1936Map();
+})();
 
 initializeGame();
 </script>
