@@ -3317,6 +3317,89 @@ const SOV_GRID = [
   }
   if (gameState.selectedPage === "map") renderWorld1936Map();
 })();
+function replaceCountryGrid(owner, cells, extraLinks) {
+  const st = getWarState();
+  const provs = st.provinces;
+  const oldIds = Object.keys(provs).filter(id => provs[id].owner === owner);
+
+  for (const cell of cells) {
+    geoBounds[cell.id] = cell.b;
+    provs[cell.id] = {
+      id: cell.id,
+      name: cell.name,
+      owner,
+      core: owner,
+      pts: rectFromLonLat(...cell.b),
+      industry: cell.ind,
+      milFactory: cell.mil,
+      dockyard: cell.dock || 0,
+      resources: Object.assign({ oil: 0, steel: 0, aluminum: 0, rubber: 0 }, cell.res),
+      neighbors: []
+    };
+  }
+
+  for (const id of oldIds) {
+    if (!cells.some(c => c.id === id)) delete provs[id];
+  }
+
+  const touch = (a, b) =>
+    a[0] <= b[1] && b[0] <= a[1] && a[3] <= b[2] && b[3] <= a[2] &&
+    (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0 || Math.min(a[2], b[2]) - Math.max(a[3], b[3]) > 0);
+
+  for (const a of cells) {
+    for (const b of cells) {
+      if (a.id !== b.id && touch(a.b, b.b)) provs[a.id].neighbors.push(b.id);
+    }
+  }
+
+  const link = (a, b) => {
+    if (!provs[a] || !provs[b]) return;
+    if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
+    if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
+  };
+  for (const [a, b] of extraLinks) link(a, b);
+
+  for (const p of Object.values(provs)) {
+    p.neighbors = (p.neighbors || []).filter(nid => provs[nid]);
+  }
+}
+
+replaceCountryGrid("USA", [
+  { id: "usa_nw",   name: "米北西部・シアトル", b: [-125.0, -110.0, 49.0, 40.0], ind: 6,  mil: 2, dock: 2, res: { aluminum: 3 } },
+  { id: "usa_ca",   name: "カリフォルニア",     b: [-125.0, -112.0, 40.0, 32.0], ind: 10, mil: 3, dock: 3, res: { oil: 6 } },
+  { id: "usa_mtn",  name: "ロッキー山脈",       b: [-112.0, -100.0, 49.0, 31.0], ind: 4,  mil: 1, res: { steel: 3, aluminum: 2 } },
+  { id: "usa_tx",   name: "テキサス・南部",     b: [-100.0, -86.0,  37.0, 25.5], ind: 8,  mil: 2, dock: 1, res: { oil: 12 } },
+  { id: "usa_mw",   name: "五大湖・中西部",     b: [-100.0, -82.0,  49.0, 37.0], ind: 14, mil: 5, res: { steel: 10 } },
+  { id: "usa_ne",   name: "北東部・ニューヨーク", b: [-82.0, -66.5, 47.5, 36.5], ind: 16, mil: 5, dock: 4, res: { steel: 4 } },
+  { id: "usa_se",   name: "南東部・フロリダ",   b: [-86.0,  -75.0,  36.5, 24.5], ind: 6,  mil: 2, dock: 2, res: { aluminum: 2 } }
+], [
+  ["usa_ca", "pac_hawaii"],
+  ["usa_nw", "pac_hawaii"]
+]);
+
+replaceCountryGrid("CAN", [
+  { id: "can_w", name: "ブリティッシュコロンビア", b: [-139.0, -110.0, 62.0, 49.0], ind: 4, mil: 1, dock: 1, res: { aluminum: 3 } },
+  { id: "can_c", name: "プレーリー・中部",         b: [-110.0, -88.0,  62.0, 49.0], ind: 4, mil: 1, res: { oil: 2, steel: 2 } },
+  { id: "can_e", name: "オンタリオ・ケベック",     b: [-88.0,  -55.0,  60.0, 44.0], ind: 8, mil: 2, dock: 2, res: { steel: 4, aluminum: 4 } }
+], [
+  ["can_w", "usa_nw"],
+  ["can_c", "usa_mtn"],
+  ["can_e", "usa_mw"],
+  ["can_e", "usa_ne"]
+]);
+
+replaceCountryGrid("AST", [
+  { id: "ast_wa", name: "西オーストラリア", b: [113.0, 129.0, -13.0, -35.5], ind: 2, mil: 0, res: { steel: 3 } },
+  { id: "ast_nt", name: "北部準州・ダーウィン", b: [129.0, 138.0, -11.0, -26.0], ind: 1, mil: 0, dock: 1, res: { aluminum: 2 } },
+  { id: "ast_sa", name: "南オーストラリア", b: [129.0, 141.0, -26.0, -38.5], ind: 3, mil: 1, res: { steel: 2 } },
+  { id: "ast_ql", name: "クイーンズランド", b: [138.0, 154.0, -10.5, -29.0], ind: 3, mil: 1, dock: 1, res: { steel: 2 } },
+  { id: "ast_ns", name: "シドニー・南東部", b: [141.0, 154.0, -29.0, -39.5], ind: 6, mil: 2, dock: 2, res: { steel: 4 } }
+], [
+  ["ast_nt", "sea_wng"],
+  ["ast_ql", "sea_wng"]
+]);
+
+if (gameState.selectedPage === "map") renderWorld1936Map();
 
 initializeGame();
 </script>
