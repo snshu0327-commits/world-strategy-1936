@@ -3497,6 +3497,95 @@ renderWorld1936Map = function() {
   });
 };
 if (gameState.selectedPage === "map") renderWorld1936Map();
+(function () {
+  const st = getWarState();
+  const provs = st.provinces;
+
+  function splitOwner(owner, cells, links) {
+    const keep = new Set(cells.map(c => c.id));
+    for (const id of Object.keys(provs)) {
+      const p = provs[id];
+      if (
+        p &&
+        p.owner === owner &&
+        !keep.has(id) &&
+        !p.island &&
+        !islandCoords[id] &&
+        !id.startsWith("pac_") &&
+        !id.startsWith("ph_")
+      ) {
+        delete provs[id];
+      }
+    }
+    for (const c of cells) {
+      geoBounds[c.id] = c.b;
+      provs[c.id] = {
+        id: c.id,
+        name: c.name,
+        owner: owner,
+        core: owner,
+        pts: rectFromLonLat(c.b[0], c.b[1], c.b[2], c.b[3]),
+        industry: c.ind,
+        milFactory: c.mil,
+        dockyard: c.dock || 0,
+        resources: { oil: c.oil || 0, steel: c.steel || 0, aluminum: c.al || 0, rubber: c.rub || 0 },
+        neighbors: []
+      };
+    }
+    const touch = (a, b) =>
+      a[0] <= b[1] && b[0] <= a[1] && a[3] <= b[2] && b[3] <= a[2] &&
+      (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0 || Math.min(a[2], b[2]) - Math.max(a[3], b[3]) > 0);
+    for (const a of cells) {
+      for (const b of cells) {
+        if (a.id !== b.id && touch(a.b, b.b)) provs[a.id].neighbors.push(b.id);
+      }
+    }
+    for (const pair of links) {
+      const a = pair[0], b = pair[1];
+      if (!provs[a] || !provs[b]) continue;
+      if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
+      if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
+    }
+    for (const p of Object.values(provs)) {
+      p.neighbors = (p.neighbors || []).filter(nid => provs[nid]);
+    }
+  }
+
+  splitOwner("AST", [
+    { id: "ast_wa", name: "西オーストラリア", b: [113, 129, -13, -35.5], ind: 2, mil: 0, steel: 3 },
+    { id: "ast_nt", name: "北部準州",         b: [129, 138, -11, -26],   ind: 1, mil: 0, dock: 1, al: 2 },
+    { id: "ast_sa", name: "南オーストラリア", b: [129, 141, -26, -38.5], ind: 3, mil: 1, steel: 2 },
+    { id: "ast_ql", name: "クイーンズランド", b: [138, 154, -10.5, -29], ind: 3, mil: 1, dock: 1, steel: 2 },
+    { id: "ast_ns", name: "シドニー・南東部", b: [141, 154, -29, -39.5], ind: 6, mil: 2, dock: 2, steel: 4 }
+  ], [["ast_nt", "sea_wng"], ["ast_ql", "sea_wng"]]);
+
+  splitOwner("CAN", [
+    { id: "can_w", name: "ブリティッシュコロンビア", b: [-139, -110, 62, 49], ind: 4, mil: 1, dock: 1, al: 3 },
+    { id: "can_c", name: "プレーリー・中部",         b: [-110, -88,  62, 49], ind: 4, mil: 1, oil: 2, steel: 2 },
+    { id: "can_e", name: "オンタリオ・ケベック",     b: [-88,  -55,  60, 44], ind: 8, mil: 2, dock: 2, steel: 4, al: 4 }
+  ], []);
+
+  splitOwner("USA", [
+    { id: "usa_nw",  name: "米北西部",   b: [-125, -110, 49, 40],     ind: 6,  mil: 2, dock: 2, al: 3 },
+    { id: "usa_ca",  name: "カリフォルニア", b: [-125, -112, 40, 32],   ind: 10, mil: 3, dock: 3, oil: 6 },
+    { id: "usa_mtn", name: "ロッキー山脈", b: [-112, -100, 49, 31],     ind: 4,  mil: 1, steel: 3, al: 2 },
+    { id: "usa_tx",  name: "テキサス・南部", b: [-100, -86, 37, 25.5],  ind: 8,  mil: 2, dock: 1, oil: 12 },
+    { id: "usa_mw",  name: "五大湖・中西部", b: [-100, -82, 49, 37],    ind: 14, mil: 5, steel: 10 },
+    { id: "usa_ne",  name: "北東部",     b: [-82,  -66.5, 47.5, 36.5],  ind: 16, mil: 5, dock: 4, steel: 4 },
+    { id: "usa_se",  name: "南東部",     b: [-86,  -75,  36.5, 24.5],   ind: 6,  mil: 2, dock: 2, al: 2 }
+  ], [["usa_ca", "pac_hawaii"], ["usa_nw", "pac_hawaii"], ["can_w", "usa_nw"], ["can_c", "usa_mtn"], ["can_e", "usa_mw"], ["can_e", "usa_ne"]]);
+
+  const prevRender = renderWorld1936Map;
+  renderWorld1936Map = function () {
+    prevRender();
+    document.querySelectorAll("#world-map .prov-poly").forEach(el => {
+      el.setAttribute("stroke", "rgba(255,255,255,0.5)");
+      el.setAttribute("stroke-width", "0.85");
+    });
+  };
+  if (gameState.selectedPage === "map") renderWorld1936Map();
+})();
+
 
 initializeGame();
 </script>
