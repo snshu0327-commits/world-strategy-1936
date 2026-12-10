@@ -2536,6 +2536,55 @@ function lonLatToSvg(lon, lat) {
   const y = ((82 - lat) / 142) * 470;
   return [Number(x.toFixed(1)), Number(y.toFixed(1))];
 }
+function rectFromLonLat(west, east, north, south) {
+  const [x1, y1] = lonLatToSvg(west, north);
+  const [x2, y2] = lonLatToSvg(east, south);
+  return `${x1},${y1} ${x2},${y1} ${x2},${y2} ${x1},${y2}`;
+}
+
+function pointFromLonLat(lon, lat) {
+  const [cx, cy] = lonLatToSvg(lon, lat);
+  return { cx, cy, pts: `${cx - 6},${cy - 6} ${cx + 6},${cy - 6} ${cx + 6},${cy + 6} ${cx - 6},${cy + 6}` };
+}
+
+const geoBounds = {
+  jp_hokkaido: [139.5, 145.8, 45.6, 41.4],
+  jp_tohoku:   [139.0, 142.2, 41.4, 37.0],
+  jp_kanto:    [138.3, 141.0, 37.0, 34.8],
+  jp_chukan:   [134.2, 138.3, 37.2, 33.4],
+  jp_kyushu:   [129.4, 134.2, 34.4, 30.8],
+  jp_karafuto: [141.5, 145.2, 50.0, 45.8],
+  jp_korea_n:  [124.2, 130.8, 42.5, 38.0],
+  jp_korea_s:  [125.8, 129.6, 38.0, 34.2],
+  jp_taiwan:   [119.8, 122.2, 25.4, 21.8],
+  jp_manchuria:[118.0, 134.5, 51.5, 40.0]
+};
+
+const islandCoords = {
+  ph_luzon:    [121.0, 15.2],
+  ph_mindanao: [125.5, 7.5],
+  pac_iwo:     [141.3, 24.8],
+  pac_saipan:  [145.7, 15.2],
+  pac_guam:    [144.8, 13.4],
+  pac_palau:   [134.5, 7.5],
+  pac_truk:    [151.8, 7.4],
+  pac_marshall:[167.5, 8.7],
+  pac_midway:  [-177.4, 28.2],
+  pac_hawaii:  [-157.8, 21.3]
+};
+
+function applyGeoProjection(provinces) {
+  for (const [id, b] of Object.entries(geoBounds)) {
+    if (provinces[id]) provinces[id].pts = rectFromLonLat(b[0], b[1], b[2], b[3]);
+  }
+  for (const [id, [lon, lat]] of Object.entries(islandCoords)) {
+    if (provinces[id]) {
+      provinces[id].lon = lon;
+      provinces[id].lat = lat;
+      Object.assign(provinces[id], pointFromLonLat(lon, lat));
+    }
+  }
+}
 
 function ringToPath(ring) {
   let d = "";
