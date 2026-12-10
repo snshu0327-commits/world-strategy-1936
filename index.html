@@ -2526,6 +2526,215 @@ world1936Style.textContent = "#world-map { width: 100%; background: #0f2233; bor
 document.head.appendChild(world1936Style);
 
 let mapScale = 1, mapX = 0, mapY = 0, selectedProvId = "jp_kanto", currentWorldFilter = "all";
+let worldLandPathD = null;
+let worldCoastPromise = null;
+
+function lonLatToSvg(lon, lat) {
+  const x = ((lon + 180) / 360) * 1000;
+  const y = ((82 - lat) / 142) * 470;
+  return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+}
+
+function ringToPath(ring) {
+  let d = "";
+  let prevLon = null;
+  for (let i = 0; i < ring.length; i++) {
+    const [lon, lat] = ring[i];
+    const [x, y] = lonLatToSvg(lon, lat);
+    const wrapped = prevLon !== null && Math.abs(lon - prevLon) > 180;
+    d += (i === 0 || wrapped ? "M" : "L") + x + "," + y;
+    prevLon = lon;
+  }
+  return d + "Z";
+}
+
+function ensureWorldCoastline() {
+  if (worldLandPathD || worldCoastPromise || typeof topojson === "undefined") {
+    return worldCoastPromise;
+  }
+  const atlasUrl = "https://" + "cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
+  worldCoastPromise = fetch(atlasUrl)
+    .then(r => r.json())
+    .then(topo => {
+      const land = topojson.feature(topo, topo.objects.land);
+      const geoms = land.type === "FeatureCollection"
+        ? land.features.map(f => f.geometry)
+        : [land.geometry || land];
+      const parts = [];
+      geoms.forEach(g => {
+        if (!g) return;
+        if (g.type === "Polygon") {
+          g.coordinates.forEach(ring => parts.push(ringToPath(ring)));
+        } else if (g.type === "MultiPolygon") {
+          g.coordinates.forEach(poly => poly.forEach(ring => parts.push(ringToPath(ring))));
+        }
+      });
+      worldLandPathD = parts.join(" ");
+      if (gameState.selectedPage === "map") renderWorld1936Map();
+    })
+    .catch(() => {});
+  return worldCoastPromise;
+}
+
+function getProvCenter(p) {
+  if (typeof p.cx === "number" && typeof p.cy === "number") return [p.cx, p.cy];
+  const pairs = (p.pts || "").trim().split(/\s+/).filter(Boolean).map(s => s.split(",").map(Number));
+  if (!pairs.length) return;
+  const sum = pairs.reduce((acc, [x, y]) => [acc[0] + x, acc[1] + y], [0, 0]);
+  return [Math.round(sum[0] / pairs.length), Math.round(sum[1] / pairs.length)];
+}
+
+function renderWorld1936Map() {
+  const container = document.getElementById("world-map");
+  if (!container) return;
+  const st = getWarState();
+  ensureWorldCoastline();
+
+  let battleBanner = "";
+  if (st.activeBattles.length > 0) {
+    const items = st.activeBattles.map(b => {
+      const bp = st.provinces[b.targetProvId];
+      if (!bp) return "";
+      const pct = Math.min(100, Math.floor(b.progress));
+      return '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+        '<span>🔥 <strong>' + bp.name + '</strong> ' + pct + '%</span>' +
+        '<div style="width:110px; background:#101820; height:7px; border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; background:#ffbe0b; height:100%;"></div></div>' +
+        '<button class="action secondary" style="padding:2px 6px; font-size:11px;" onclick="cancelAttackTarget(\'' + b.targetProvId + '\')">中止</button>' +
+      '</div>';
+    }).join("");
+    battleBanner = '<div style="background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+      '<span>作戦正面 <strong>' + st.activeBattles.length + '/' + MAX_ACTIVE_BATTLES + '</strong>（総戦力 ' + getTotalMilitaryPower() + '）</span>' +
+      '<div style="display:flex; flex-direction:column; gap:5px;">' + items + '</div>' +
+    '</div>';
+  }
+
+  let landPolysSvg = "";
+  let islandNodesSvg = "";
+  let seaRoutesSvg = "";
+  const drawnLinks = new Set();
+
+  for (const [id, p] of Object.entries(st.provinces)) {
+    const ownerColor = countries[p.owner] ? countries[p.owner].color : "#555";
+    const isOccupied = p.owner !== p.core;
+    const isSelected = selectedProvId === id;
+    const isBattle = st.activeBattles.some(b => b.targetProvId === id);
+
+    if (p.kind === "island") {
+      const [cx, cy] = getProvCenter(p);
+      const ring = isBattle ? "#ffbe0b" : isSelected ? "#ffd166" : "#0b151e";
+      const ringW = isBattle || isSelected ? 2.4 : 1.2;
+      islandNodesSvg +=
+        '<g style="cursor:pointer;" onclick="selectProvince(\'' + id + '\')">' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="11" fill="transparent" />' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="4.6" fill="' + ownerColor + '" stroke="' + ring + '" stroke-width="' + ringW + '" />' +
+          (isOccupied ? '<circle cx="' + cx + '" cy="' + cy + '" r="2.1" fill="#ffd166" pointer-events="none" />' : '') +
+        '</g>';
+    } else {
+      landPolysSvg += '<polygon class="prov-poly ' + (isSelected ? 'selected' : '') + ' ' + (isBattle ? 'battle' : '') + '" points="' + p.pts + '" fill="' + ownerColor + '" style="stroke:rgba(16,24,32,0.55); stroke-width:0.9;" onclick="selectProvince(\'' + id + '\')" />';
+      if (isOccupied) {
+        landPolysSvg += '<polygon points="' + p.pts + '" fill="url(#occupiedHatch)" pointer-events="none" />';
+      }
+    }
+
+    (p.adj || []).forEach(adjId => {
+      const q = st.provinces[adjId];
+      if (!q || (p.kind !== "island" && q.kind !== "island")) return;
+      const key = id < adjId ? id + "|" + adjId : adjId + "|" + id;
+      if (drawnLinks.has(key)) return;
+      drawnLinks.add(key);
+
+      const [x1, y1] = getProvCenter(p);
+      const [x2, y2] = getProvCenter(q);
+      if (Math.abs(x1 - x2) > 500) {
+        const edge1 = x1 > 500 ? 1000 : 0;
+        const edge2 = x2 > 500 ? 1000 : 0;
+        seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + edge1 + '" y2="' + y1 + '" />';
+        seaRoutesSvg += '<line x1="' + x2 + '" y1="' + y2 + '" x2="' + edge2 + '" y2="' + y2 + '" />';
+      } else {
+        seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" />';
+      }
+    });
+  }
+
+  const clipAttr = worldLandPathD ? ' clip-path="url(#landMask)"' : "";
+  const landClipDef = worldLandPathD ? '<clipPath id="landMask"><path d="' + worldLandPathD + '" /></clipPath>' : "";
+  const landBaseSvg = worldLandPathD ? '<path d="' + worldLandPathD + '" fill="#243544" stroke="#0d1822" stroke-width="0.9" pointer-events="none" />' : "";
+  const coastLineSvg = worldLandPathD ? '<path d="' + worldLandPathD + '" fill="none" stroke="#0b151e" stroke-width="1.1" pointer-events="none" />' : "";
+
+  container.innerHTML =
+    '<div class="map-toolbar">' +
+      '<span class="muted">🗺️ 領土・島ノードをタップして詳細・外交・進軍（斜線＝占領地 / 点線＝海路）</span>' +
+      '<div>' +
+        '<button class="action secondary" style="padding:4px 8px;" onclick="zoomMap(0.5)">＋ 拡大</button> ' +
+        '<button class="action secondary" style="padding:4px 8px;" onclick="zoomMap(-0.5)">－ 縮小</button> ' +
+        '<button class="action secondary" style="padding:4px 8px;" onclick="resetMap()">リセット</button>' +
+      '</div>' +
+    '</div>' +
+    battleBanner +
+    '<div class="map-viewport" id="mapViewport">' +
+      '<div class="map-canvas" id="mapCanvas" style="transform: translate(' + mapX + 'px, ' + mapY + 'px) scale(' + mapScale + ');">' +
+        '<svg class="world-svg" viewBox="0 0 1000 470">' +
+          '<defs>' +
+            '<radialGradient id="oceanGrad" cx="50%" cy="45%" r="70%">' +
+              '<stop offset="0%" stop-color="#193b57" />' +
+              '<stop offset="100%" stop-color="#0d2133" />' +
+            '</radialGradient>' +
+            '<pattern id="occupiedHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">' +
+              '<line x1="0" y1="0" x2="0" y2="8" stroke="#ffd166" stroke-width="2.5" opacity="0.75" />' +
+            '</pattern>' +
+            landClipDef +
+          '</defs>' +
+          '<rect width="1000" height="470" fill="url(#oceanGrad)" />' +
+          '<g stroke="#214868" stroke-width="0.6" opacity="0.55">' +
+            '<line x1="0" y1="150" x2="1000" y2="150" />' +
+            '<line x1="0" y1="265" x2="1000" y2="265" stroke-dasharray="4,4" />' +
+            '<line x1="0" y1="380" x2="1000" y2="380" />' +
+            '<line x1="250" y1="0" x2="250" y2="470" />' +
+            '<line x1="500" y1="0" x2="500" y2="470" />' +
+            '<line x1="750" y1="0" x2="750" y2="470" />' +
+          '</g>' +
+          landBaseSvg +
+          '<g' + clipAttr + '>' + landPolysSvg + '</g>' +
+          coastLineSvg +
+          '<g stroke="#8ecae6" stroke-width="0.85" stroke-dasharray="3,3" opacity="0.5" pointer-events="none">' + seaRoutesSvg + '</g>' +
+          islandNodesSvg +
+        '</svg>' +
+      '</div>' +
+    '</div>' +
+    '<div id="world1936-info"></div>';
+
+  setupMapDrag();
+  showProvinceDetail(selectedProvId);
+  renderWorldCountriesTable();
+}
+
+function selectProvince(provId) {
+  selectedProvId = provId;
+  renderWorld1936Map();
+}
+
+function showProvinceDetail(provId) {
+  const info = document.getElementById("world1936-info");
+  const st = getWarState();
+  const p = st.provinces[provId] || st.provinces.jp_kanto;
+  if (!info || !p) return;
+
+  const owner = countries[p.owner];
+  const core = countries[p.core];
+  const isOccupied = p.owner !== p.core;
+  const isAtWar = st.wars.includes(p.owner);
+  const canReach = p.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
+  const isBattling = st.activeBattles.some(b => b.targetProvId === provId);
+
+  let actionHtml = "";
+  if (p.owner === "JAP") {
+    actionHtml = '<span style="color:#6fd18b; font-weight:bold;">✔ 大日本帝国 支配領土</span>';
+  } else {
+    const dipBtn = '<button class="action" style="padding:5px 9px; font-size:12px;" onclick="improveRelation(\'' + p.owner + '\'); renderWorld1936Map();">関係改善（政治力15）</button>';
+    const warBtn = !isAtWar
+      ? '<button class="action" style="padding:5px 9px; font-size:12px; background:#9b2226; border-color:#e63946;" onclick="declareWar(\'' + p.owner + '\')">⚔️ 宣戦布告（政治力25）</button>'
+      : isBattling
+      ? '<button class="action secondary" style="padding:5px 9px; font-size:12px;" onclick="cancelAttackTarget(\'' + provId + '\')">↩️ 進軍中止</button>'
 
       : st.activeBattles.length >= MAX_ACTIVE_BATTLES
       ? '<span class="muted" style="font-size:12px;">⚠️ 同時作戦上限（' + MAX_ACTIVE_BATTLES + '正面）</span>'
