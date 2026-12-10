@@ -3193,6 +3193,29 @@ renderWorld1936Map = function() {
     }
   });
 };
+Object.assign(ISO_TO_COUNTRY, {
+  "304": "ENG", // グリーンランド（DEN未定義のため代替色）
+  "352": "ENG", // アイスランド
+  "496": "SOV", // モンゴル
+  "004": "ENG", // アフガニスタン
+  "524": "ENG", // ネパール
+  "064": "ENG", // ブータン
+  "320": "MEX", "340": "MEX", "222": "MEX", "558": "MEX", "188": "MEX", "591": "MEX", "084": "MEX"
+});
+
+const _origRenderWorld1936Map4 = renderWorld1936Map;
+renderWorld1936Map = function() {
+  _origRenderWorld1936Map4();
+  if (!worldCountryShapes) return;
+  const paths = document.querySelectorAll('#world-map svg g[clip-path] > path');
+  worldCountryShapes.forEach((s, i) => {
+    const code = ISO_TO_COUNTRY[s.iso];
+    if (code && countries[code] && paths[i]) {
+      paths[i].setAttribute("fill", countries[code].color);
+    }
+  });
+};
+if (gameState.selectedPage === "map") renderWorld1936Map();
 
 initializeGame();
 </script>
