@@ -217,6 +217,7 @@ footer {
   .content-grid { grid-template-columns: 1fr; }
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 </head>
 
   <body>
@@ -584,7 +585,7 @@ const countries = {
   EGY: { name: "エジプト王国", region: "americas_me", capital: "カイロ", industry: 12, milFactory: 1, dockyard: 1, stability: 60, politicalPower: 45, money: 200, player: false, relation: 0, color: "#e9c46a", resources: { oil: 4, steel: 2, aluminum: 0, rubber: 0 } },
   SAF: { name: "南アフリカ連邦", region: "americas_me", capital: "プレトリア", industry: 18, milFactory: 2, dockyard: 1, stability: 75, politicalPower: 60, money: 320, player: false, relation: 0, color: "#f8961e", resources: { oil: 0, steel: 14, aluminum: 4, rubber: 0 } },
   ETH: { name: "エチオピア帝国", region: "americas_me", capital: "アディスアベバ", industry: 6, milFactory: 0, dockyard: 0, stability: 50, politicalPower: 40, money: 100, player: false, relation: 10, color: "#6a994e", resources: { oil: 0, steel: 2, aluminum: 0, rubber: 2 } } ,
-  ,
+  
   IRE: { name: "アイルランド", region: "europe", capital: "ダブリン", industry: 12, milFactory: 1, dockyard: 1, stability: 75, politicalPower: 55, money: 200, player: false, relation: 0, color: "#52b788", resources: { oil: 0, steel: 2, aluminum: 0, rubber: 0 } },
   DEN: { name: "デンマーク", region: "europe", capital: "コペンハーゲン", industry: 16, milFactory: 1, dockyard: 2, stability: 85, politicalPower: 60, money: 280, player: false, relation: 5, color: "#e63946", resources: { oil: 0, steel: 4, aluminum: 2, rubber: 0 } },
   AUS: { name: "オーストリア", region: "europe", capital: "ウィーン", industry: 18, milFactory: 2, dockyard: 0, stability: 55, politicalPower: 45, money: 220, player: false, relation: 5, color: "#d62828", resources: { oil: 2, steel: 8, aluminum: 4, rubber: 0 } },
@@ -2128,6 +2129,7 @@ function loadGame() {
     playerCountry = data.playerCountry;
     Object.assign(countries, data.countries);
     Object.assign(gameState, data.gameState);
+    if (gameState.provinces && Object.keys(gameState.provinces).length < 100) delete gameState.provinces;
     pauseGame();
     renderResearch();
     updateUI();
