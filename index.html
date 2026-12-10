@@ -3610,8 +3610,21 @@ if (gameState.selectedPage === "map") renderWorld1936Map();
     if (p && p.owner === "AST" && !isProtected(p)) delete provs[id];
   }
   for (const c of cells) {
-    provs[c.id] = { ...sample, ...c, owner: "AST", core: "AST" };
+    if (typeof geoBounds === "object" && geoBounds) geoBounds[c.id] = c.b;
+    provs[c.id] = {
+      ...sample,
+      id: c.id,
+      name: c.name,
+      owner: "AST",
+      core: "AST",
+      pts: rectFromLonLat(...c.b),
+      industry: c.ind,
+      milFactory: c.mil,
+      dockyard: c.dock || 0,
+      neighbors: []
+    };
   }
+
 
   if (typeof renderWorld1936Map === "function") renderWorld1936Map();
 })();
