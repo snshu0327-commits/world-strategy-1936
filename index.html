@@ -2527,96 +2527,11 @@ document.head.appendChild(world1936Style);
 
 let mapScale = 1, mapX = 0, mapY = 0, selectedProvId = "jp_kanto", currentWorldFilter = "all";
 
-function renderWorld1936Map() {
-  const container = document.getElementById("world-map");
-  if (!container) return;
-  const st = getWarState();
-
-  let battleBanner = "";
-  if (st.activeBattle) {
-    const bp = st.provinces[st.activeBattle.targetProvId];
-    const pct = Math.min(100, Math.floor(st.activeBattle.progress));
-    battleBanner = '<div style="background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span>🔥 <strong>進軍中：「' + bp.name + '」攻略戦</strong>（占領進捗：' + pct + '% / 自軍総戦力：' + getTotalMilitaryPower() + '）</span><div style="width:180px; background:#101820; height:8px; border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; background:#ffbe0b; height:100%;"></div></div></div>';
-  }
-
-  let polysSvg = "";
-  for (const [id, p] of Object.entries(st.provinces)) {
-    const ownerColor = countries[p.owner] ? countries[p.owner].color : "#555";
-    const isOccupied = p.owner !== p.core;
-    const isSelected = selectedProvId === id;
-    const isBattle = st.activeBattle && st.activeBattle.targetProvId === id;
-    polysSvg += '<polygon class="prov-poly ' + (isSelected ? 'selected' : '') + ' ' + (isBattle ? 'battle' : '') + '" points="' + p.pts + '" fill="' + ownerColor + '" onclick="selectProvince(\'' + id + '\')" />';
-    if (isOccupied) {
-      polysSvg += '<polygon points="' + p.pts + '" fill="url(#occupiedHatch)" pointer-events="none" />';
-    }
-  }
-  container.innerHTML =
-    '<div class="map-toolbar">' +
-      '<span class="muted">🗺️ 地図上の領土を直接タップして詳細・外交・進軍を表示（斜線＝占領地）</span>' +
-      '<div>' +
-        '<button class="action secondary" style="padding:4px 8px;" onclick="zoomMap(0.5)">＋ 拡大</button> ' +
-        '<button class="action secondary" style="padding:4px 8px;" onclick="zoomMap(-0.5)">－ 縮小</button> ' +
-        '<button class="action secondary" style="padding:4px 8px;" onclick="resetMap()">リセット</button>' +
-      '</div>' +
-    '</div>' +
-    battleBanner +
-    '<div class="map-viewport" id="mapViewport">' +
-      '<div class="map-canvas" id="mapCanvas" style="transform: translate(' + mapX + 'px, ' + mapY + 'px) scale(' + mapScale + ');">' +
-        '<svg class="world-svg" viewBox="0 0 1000 470">' +
-          '<defs>' +
-            '<pattern id="occupiedHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">' +
-              '<line x1="0" y1="0" x2="0" y2="8" stroke="#ffd166" stroke-width="2.5" opacity="0.75" />' +
-            '</pattern>' +
-          '</defs>' +
-          '<rect width="1000" height="470" fill="#132c42" />' +
-          '<g stroke="#1c3d59" stroke-width="0.7">' +
-            '<line x1="0" y1="150" x2="1000" y2="150" />' +
-            '<line x1="0" y1="265" x2="1000" y2="265" stroke-dasharray="4,4" />' +
-            '<line x1="0" y1="380" x2="1000" y2="380" />' +
-            '<line x1="250" y1="0" x2="250" y2="470" />' +
-            '<line x1="500" y1="0" x2="500" y2="470" />' +
-            '<line x1="750" y1="0" x2="750" y2="470" />' +
-          '</g>' +
-          polysSvg +
-        '</svg>' +
-      '</div>' +
-    '</div>' +
-    '<div id="world1936-info"></div>';
-
-  setupMapDrag();
-  showProvinceDetail(selectedProvId);
-  renderWorldCountriesTable();
-}
-
-function selectProvince(provId) {
-  selectedProvId = provId;
-  renderWorld1936Map();
-}
-
-function showProvinceDetail(provId) {
-  const info = document.getElementById("world1936-info");
-  const st = getWarState();
-  const p = st.provinces[provId];
-  if (!info || !p) return;
-
-  const owner = countries[p.owner];
-  const core = countries[p.core];
-  const isOccupied = p.owner !== p.core;
-  const isAtWar = st.wars.includes(p.owner);
-  const canReach = p.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
-
-  let actionHtml = "";
-  if (p.owner === "JAP") {
-    actionHtml = '<span style="color:#6fd18b; font-weight:bold;">✔ 大日本帝国 支配領土</span>';
-  } else {
-    const dipBtn = '<button class="action" style="padding:5px 9px; font-size:12px;" onclick="improveRelation(\'' + p.owner + '\'); renderWorld1936Map();">関係改善（政治力15）</button>';
-    const warBtn = !isAtWar
-      ? '<button class="action" style="padding:5px 9px; font-size:12px; background:#9b2226; border-color:#e63946;" onclick="declareWar(\'' + p.owner + '\')">⚔️ 宣戦布告（政治力25）</button>'
-      : (st.activeBattle && st.activeBattle.targetProvId === provId)
-      ? '<span style="color:#ffbe0b; font-weight:bold;">🔥 進軍中...</span>'
+      : st.activeBattles.length >= MAX_ACTIVE_BATTLES
+      ? '<span class="muted" style="font-size:12px;">⚠️ 同時作戦上限（' + MAX_ACTIVE_BATTLES + '正面）</span>'
       : canReach
       ? '<button class="action gold" style="padding:5px 9px; font-size:12px;" onclick="setAttackTarget(\'' + provId + '\')">🚩 この地域へ進軍</button>'
-      : '<span class="muted" style="font-size:12px;">🔒 隣接領土の確保が必要</span>';
+      : '<span class="muted" style="font-size:12px;">🔒 隣接領土・中継島の確保が必要</span>';
     actionHtml = '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + dipBtn + warBtn + '</div>';
   }
 
@@ -2632,7 +2547,9 @@ function showProvinceDetail(provId) {
           '<span class="muted">（首都：' + (owner ? owner.capital : "-") + ' ／ 関係値：' + (owner ? owner.relation : 0) + '）</span>' +
         '</div>' +
         '<div style="margin-top:6px; font-size:13px;">' +
-          '選択地域：<strong>' + p.name + '</strong> ' + (isOccupied ? '<span style="color:#ffd166;">【占領地／元：' + (core ? core.name : "") + '】</span>' : '') +
+          '選択地域：<strong>' + p.name + '</strong> ' +
+          (p.kind === "island" ? '<span style="color:#8ecae6;">[島嶼中継]</span> ' : '') +
+          (isOccupied ? '<span style="color:#ffd166;">【占領地／元：' + (core ? core.name : "") + '】</span>' : '') +
         '</div>' +
       '</div>' +
       '<div>' + actionHtml + '</div>' +
