@@ -3007,6 +3007,24 @@ function initializeGame() {
   renderResearch();
   updateUI();
 }
+ringToPath = function(ring) {
+  for (let i = 1; i < ring.length; i++) {
+    if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) return "";
+  }
+  let d = "";
+  for (let i = 0; i < ring.length; i++) {
+    const [x, y] = lonLatToSvg(ring[i][0], ring[i][1]);
+    d += (i === 0 ? "M" : "L") + x + "," + y;
+  }
+  return d + "Z";
+};
+
+const _origGetProvCenter = getProvCenter;
+getProvCenter = function(p) {
+  if (typeof p.lon === "number" && typeof p.lat === "number") return lonLatToSvg(p.lon, p.lat);
+  return _origGetProvCenter(p);
+};
+applyGeoProjection(getWarState().provinces);
 
 initializeGame();
 </script>
