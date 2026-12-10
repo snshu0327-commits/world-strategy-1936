@@ -3133,6 +3133,42 @@ renderWorld1936Map = function() {
   }).join("");
   g.insertAdjacentHTML("afterbegin", baseHtml);
 };
+Object.assign(ISO_TO_COUNTRY, {
+  // 旧ソ連構成国（バルト三国は独立のまま）
+  "804": "SOV", "112": "SOV", "398": "SOV", "860": "SOV", "795": "SOV",
+  "417": "SOV", "762": "SOV", "268": "SOV", "051": "SOV", "031": "SOV",
+  "498": "SOV",
+  // 英領（インド・ビルマ・マレー・アフリカ）
+  "356": "ENG", "586": "ENG", "050": "ENG", "144": "ENG", "104": "ENG",
+  "458": "ENG", "566": "ENG", "288": "ENG", "404": "ENG", "834": "ENG",
+  "800": "ENG", "716": "ENG", "894": "ENG", "072": "ENG", "729": "ENG",
+  // 仏領（インドシナ・西/赤道アフリカ・マグレブ）
+  "704": "FRA", "418": "FRA", "116": "FRA", "012": "FRA", "504": "FRA",
+  "788": "FRA", "686": "FRA", "466": "FRA", "562": "FRA", "148": "FRA",
+  "384": "FRA", "324": "FRA", "854": "FRA", "120": "FRA", "178": "FRA",
+  "266": "FRA", "140": "FRA", "450": "FRA", "760": "FRA", "422": "FRA",
+  // 蘭領・白領・伊領・米領・東欧
+  "360": "HOL", // 蘭領東インド
+  "180": "BEL", // ベルギー領コンゴ
+  "434": "ITA", "232": "ITA", "706": "ITA", // 伊領リビア・東アフリカ
+  "608": "USA", // 米領フィリピン
+  "703": "CZE", // チェコスロバキア
+  "688": "YUG", "191": "YUG", "705": "YUG", "070": "YUG", "499": "YUG", "807": "YUG",
+  "410": "JAP", "408": "JAP", "158": "JAP" // 朝鮮・台湾
+});
+
+const _origRenderWorld1936Map2 = renderWorld1936Map;
+renderWorld1936Map = function() {
+  _origRenderWorld1936Map2();
+  document.querySelectorAll("#world-map .prov-poly").forEach(el => {
+    el.setAttribute("fill-opacity", el.classList.contains("selected") || el.classList.contains("battle") ? "0.45" : "0.18");
+    el.setAttribute("stroke", "rgba(255,255,255,0.18)");
+    el.setAttribute("stroke-width", "0.5");
+  });
+  document.querySelectorAll('#world-map svg g[clip-path] > path').forEach(el => {
+    el.setAttribute("opacity", "0.92");
+  });
+};
 
 initializeGame();
 </script>
