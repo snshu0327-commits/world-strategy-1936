@@ -3169,6 +3169,30 @@ renderWorld1936Map = function() {
     el.setAttribute("opacity", "0.92");
   });
 };
+const _origRenderWorld1936Map3 = renderWorld1936Map;
+renderWorld1936Map = function() {
+  _origRenderWorld1936Map3();
+  const st = getWarState();
+  const polys = document.querySelectorAll("#world-map .prov-poly");
+  polys.forEach(el => {
+    const m = (el.getAttribute("onclick") || "").match(/selectProvince\('([^']+)'\)/);
+    const id = m ? m[1] : "";
+    const p = st.provinces[id];
+    const isOccupied = p && p.owner !== p.core;
+    const isManchu = id === "jp_manchuria" || id === "jp_karafuto";
+    const isFocus = el.classList.contains("selected") || el.classList.contains("battle");
+
+    if (isOccupied) {
+      el.setAttribute("fill-opacity", "0.78");
+    } else if (isManchu) {
+      el.setAttribute("fill-opacity", "0.62");
+    } else if (isFocus) {
+      el.setAttribute("fill-opacity", "0.45");
+    } else {
+      el.setAttribute("fill-opacity", "0.14");
+    }
+  });
+};
 
 initializeGame();
 </script>
