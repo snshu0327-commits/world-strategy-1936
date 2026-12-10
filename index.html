@@ -2298,12 +2298,17 @@ const initialProvinces = {
 };
 
 
+const MAX_ACTIVE_BATTLES = 3;
+
 function getWarState() {
   if (!gameState.provinces) {
     gameState.provinces = JSON.parse(JSON.stringify(initialProvinces));
   }
   if (!gameState.wars) gameState.wars = [];
-  if (!gameState.activeBattle) gameState.activeBattle = null;
+  if (!Array.isArray(gameState.activeBattles)) {
+    gameState.activeBattles = gameState.activeBattle ? [gameState.activeBattle] : [];
+  }
+  gameState.activeBattle = gameState.activeBattles[0] || null;
   if (!gameState.builtBonus) {
     gameState.builtBonus = { ind: 0, mil: 0, dock: 0, oil: 0, steel: 0, aluminum: 0, rubber: 0 };
   }
@@ -2319,13 +2324,13 @@ function recalculateTerritoryBonuses() {
   Object.values(st.provinces).forEach(p => {
     if (p.owner === "JAP") {
       const eff = p.core === "JAP" ? 1.0 : 0.5;
-      ind += Math.floor(p.ind * eff);
-      mil += Math.floor(p.mil * eff);
-      dock += Math.floor(p.dock * eff);
-      res.oil += p.res.oil;
-      res.steel += p.res.steel;
-      res.aluminum += p.res.aluminum;
-      res.rubber += p.res.rubber;
+      ind += Math.floor((p.ind || 0) * eff);
+      mil += Math.floor((p.mil || 0) * eff);
+      dock += Math.floor((p.dock || 0) * eff);
+      res.oil += p.res?.oil || 0;
+      res.steel += p.res?.steel || 0;
+      res.aluminum += p.res?.aluminum || 0;
+      res.rubber += p.res?.rubber || 0;
     }
   });
 
@@ -2349,6 +2354,7 @@ buildIndustry = function() {
   addLog("工業開発計画を実施！基礎工業力が " + c.industry + " に上昇した。");
   updateUI();
 };
+
 buildMilFactory = function() {
   const c = getPlayer();
   if (c.money < 120) { addLog("資金が不足しています（必要：120）。"); return; }
@@ -2358,6 +2364,7 @@ buildMilFactory = function() {
   addLog("🏭 軍需工場を新設！（計 " + c.milFactory + " 工場）");
   updateUI();
 };
+
 buildDockyard = function() {
   const c = getPlayer();
   if (c.money < 120) { addLog("資金が不足しています（必要：120）。"); return; }
@@ -2367,6 +2374,7 @@ buildDockyard = function() {
   addLog("⚓ 造船所を新設！（計 " + c.dockyard + " 造船所）");
   updateUI();
 };
+
 buildResourceMine = function() {
   const c = getPlayer();
   if (c.money < 140) { addLog("資金が不足しています（必要：140）。"); return; }
@@ -2377,6 +2385,7 @@ buildResourceMine = function() {
   addLog("⛏️ 国内鉱山・精製所を開発！鉄鋼産出 +2 / アルミ産出 +1。");
   updateUI();
 };
+
 buildSyntheticRefinery = function() {
   const c = getPlayer();
   if (c.money < 160) { addLog("資金が不足しています（必要：160）。"); return; }
@@ -2419,13 +2428,31 @@ function setAttackTarget(provId) {
     addLog("⚠️ " + countries[prov.owner].name + "とは交戦状態ではありません。先に宣戦布告してください。");
     return;
   }
+  if (st.activeBattles.some(b => b.targetProvId === provId)) {
+    addLog("⚠️ 「" + prov.name + "」ではすでに作戦進行中です。");
+    return;
+  }
+  if (st.activeBattles.length >= MAX_ACTIVE_BATTLES) {
+    addLog("⚠️ 同時作戦は最大" + MAX_ACTIVE_BATTLES + "正面までです。いずれかを完了または中止してください。");
+    return;
+  }
   const canReach = prov.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
   if (!canReach) {
     addLog("⚠️ 「" + prov.name + "」へは自国領・占領地が隣接していません。");
     return;
   }
-  st.activeBattle = { targetProvId: provId, progress: 0 };
-  addLog("🚩 【作戦開始】「" + prov.name + "」への攻略作戦を開始した！");
+  st.activeBattles.push({ targetProvId: provId, progress: 0 });
+  st.activeBattle = st.activeBattles[0] || null;
+  addLog("🚩 【作戦開始】「" + prov.name + "」への攻略作戦を開始（" + st.activeBattles.length + "/" + MAX_ACTIVE_BATTLES + "正面）。");
+  renderWorld1936Map();
+}
+
+function cancelAttackTarget(provId) {
+  const st = getWarState();
+  const prov = st.provinces[provId];
+  st.activeBattles = st.activeBattles.filter(b => b.targetProvId !== provId);
+  st.activeBattle = st.activeBattles[0] || null;
+  if (prov) addLog("↩️ 「" + prov.name + "」への攻略作戦を中止した。");
   renderWorld1936Map();
 }
 
@@ -2449,30 +2476,43 @@ function getTotalMilitaryPower() {
 
 function updateWarProgress() {
   const st = getWarState();
-  if (!st.activeBattle) return;
-  const prov = st.provinces[st.activeBattle.targetProvId];
-  if (!prov || prov.owner === "JAP") { st.activeBattle = null; return; }
+  if (st.activeBattles.length === 0) return;
 
-  const enemy = countries[prov.owner];
   const myPower = getTotalMilitaryPower();
-  const enemyDefense = (enemy ? enemy.industry * 1.4 : 40) + (prov.ind * 2);
-  const dailyGain = Math.max(1.5, Math.min(18, (myPower / Math.max(25, enemyDefense)) * 4.5));
-  st.activeBattle.progress += dailyGain;
+  const frontShare = 1 / Math.sqrt(st.activeBattles.length);
+  const nextBattles = [];
 
-  if (st.activeBattle.progress >= 100) {
-    const oldOwner = prov.owner;
-    prov.owner = "JAP";
-    st.activeBattle = null;
-    recalculateTerritoryBonuses();
-    addLog("🎖️ 【占領完了】「" + prov.name + "」を制圧・占領！資源と工業施設を接収した。");
-    const remaining = Object.values(st.provinces).filter(p => p.owner === oldOwner);
-    if (remaining.length === 0) {
-      st.wars = st.wars.filter(w => w !== oldOwner);
-      addLog("🏳️ 【国家降伏】「" + countries[oldOwner].name + "」は全土を失い降伏した！");
+  st.activeBattles.forEach(battle => {
+    const prov = st.provinces[battle.targetProvId];
+    if (!prov || prov.owner === "JAP") return;
+
+    const enemy = countries[prov.owner];
+    const enemyDefense = (enemy ? enemy.industry * 1.4 : 40) + ((prov.ind || 0) * 2);
+    const islandBonus = prov.kind === "island" ? 1.35 : 1.0;
+    const dailyGain = Math.max(1.5, Math.min(18, ((myPower * frontShare) / Math.max(25, enemyDefense)) * 4.5 * islandBonus));
+    battle.progress += dailyGain;
+
+    if (battle.progress >= 100) {
+      const oldOwner = prov.owner;
+      prov.owner = "JAP";
+      recalculateTerritoryBonuses();
+      const note = prov.kind === "island" ? "海路中継点を確保。" : "資源と工業施設を接収。";
+      addLog("🎖️ 【占領完了】「" + prov.name + "」を制圧！" + note);
+      const remaining = Object.values(st.provinces).filter(p => p.owner === oldOwner);
+      if (remaining.length === 0) {
+        st.wars = st.wars.filter(w => w !== oldOwner);
+        addLog("🏳️ 【国家降伏】「" + countries[oldOwner].name + "」は全土を失い降伏した！");
+      }
+    } else {
+      nextBattles.push(battle);
     }
-  }
+  });
+
+  st.activeBattles = nextBattles;
+  st.activeBattle = st.activeBattles[0] || null;
   if (gameState.selectedPage === "map") renderWorld1936Map();
 }
+
 
 const _origNextDay = nextDay;
 nextDay = function() {
@@ -2485,7 +2525,7 @@ const world1936Style = document.createElement("style");
 world1936Style.textContent = "#world-map { width: 100%; background: #0f2233; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); } .map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #132c42; } .map-viewport:active { cursor: grabbing; } .map-canvas { position: relative; width: 100%; transform-origin: 0 0; transition: transform 0.1s ease-out; } .world-svg { width: 100%; height: auto; display: block; user-select: none; } .prov-poly { stroke: #101820; stroke-width: 1.2; cursor: pointer; transition: filter 0.15s, stroke-width 0.15s; } .prov-poly:hover { filter: brightness(1.25); stroke: #fff; stroke-width: 2; } .prov-poly.selected { stroke: #ffd166; stroke-width: 3; filter: brightness(1.2); } .prov-poly.battle { stroke: #ffbe0b; stroke-width: 3.5; } .map-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); } #world1936-info { background: #192632; color: #e5edf4; padding: 14px; border-top: 1px solid var(--border); }";
 document.head.appendChild(world1936Style);
 
-let mapScale = 1, mapX = 0, mapY = 0, selectedProvId = "jap_home", currentWorldFilter = "all";
+let mapScale = 1, mapX = 0, mapY = 0, selectedProvId = "jp_kanto", currentWorldFilter = "all";
 
 function renderWorld1936Map() {
   const container = document.getElementById("world-map");
