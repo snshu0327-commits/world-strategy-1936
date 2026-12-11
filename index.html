@@ -3625,6 +3625,23 @@ if (gameState.selectedPage === "map") renderWorld1936Map();
     };
   }
 
+  const links = [
+    ["ast_wa", "ast_nt"],
+    ["ast_wa", "ast_sa"],
+    ["ast_nt", "ast_sa"],
+    ["ast_nt", "ast_ql"],
+    ["ast_sa", "ast_ql"],
+    ["ast_sa", "ast_ns"],
+    ["ast_ql", "ast_ns"],
+    ["ast_nt", "sea_wng"],
+    ["ast_ql", "sea_wng"]
+  ];
+  for (const [a, b] of links) {
+    if (provs[a] && provs[b]) {
+      if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
+      if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
+    }
+  }
 
   if (typeof renderWorld1936Map === "function") renderWorld1936Map();
 })();
