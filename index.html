@@ -2138,174 +2138,246 @@ function loadGame() {
 }
 
 // ===================================
-// 12. ボタンなし直接タップ世界地図＆戦争・占領システム
+// 12. 1936年リアル地図＆規模別地域分割システム
 // ===================================
 
-const initialProvinces = {
-  // 日本圏（10）
-  jp_hokkaido: { name: "北海道", owner: "JAP", core: "JAP", pts: "862,135 882,135 882,152 862,152", ind: 3, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["jp_tohoku", "jp_karafuto", "pac_kuril"] },
-  jp_tohoku:   { name: "東北", owner: "JAP", core: "JAP", pts: "858,152 876,152 876,174 858,174", ind: 4, mil: 0, dock: 0, res: { oil: 1, steel: 1, aluminum: 0, rubber: 0 }, adj: ["jp_hokkaido", "jp_kanto"] },
-  jp_kanto:    { name: "関東・東京", owner: "JAP", core: "JAP", pts: "856,174 876,174 876,192 856,192", ind: 12, mil: 2, dock: 1, res: { oil: 0, steel: 1, aluminum: 1, rubber: 0 }, adj: ["jp_tohoku", "jp_chukan", "pac_iwo"] },
-  jp_chukan:   { name: "中部・関西", owner: "JAP", core: "JAP", pts: "842,178 856,178 856,198 842,198", ind: 10, mil: 1, dock: 1, res: { oil: 0, steel: 1, aluminum: 0, rubber: 0 }, adj: ["jp_kanto", "jp_kyushu"] },
-  jp_kyushu:   { name: "九州", owner: "JAP", core: "JAP", pts: "834,194 848,194 848,212 834,212", ind: 5, mil: 1, dock: 1, res: { oil: 0, steel: 1, aluminum: 0, rubber: 0 }, adj: ["jp_chukan", "jp_korea_s", "jp_taiwan"] },
-  jp_karafuto: { name: "樺太", owner: "JAP", core: "JAP", pts: "868,112 882,112 882,135 868,135", ind: 1, mil: 0, dock: 0, res: { oil: 1, steel: 0, aluminum: 0, rubber: 0 }, adj: ["jp_hokkaido", "siberia_east"] },
-  jp_korea_n:  { name: "朝鮮北部", owner: "JAP", core: "JAP", pts: "822,154 842,154 842,174 822,174", ind: 3, mil: 0, dock: 0, res: { oil: 0, steel: 1, aluminum: 1, rubber: 0 }, adj: ["jp_korea_s", "jp_manchuria", "siberia_east"] },
-  jp_korea_s:  { name: "朝鮮南部", owner: "JAP", core: "JAP", pts: "824,174 842,174 842,194 824,194", ind: 3, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["jp_korea_n", "jp_kyushu"] },
-  jp_taiwan:   { name: "台湾", owner: "JAP", core: "JAP", pts: "818,214 832,214 832,232 818,232", ind: 2, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["jp_kyushu", "cn_zhemin", "cn_guangdong", "ph_luzon"] },
-  jp_manchuria:{ name: "満州", owner: "JAP", core: "JAP", pts: "796,124 844,124 844,154 796,154", ind: 7, mil: 1, dock: 1, res: { oil: 0, steel: 1, aluminum: 0, rubber: 0 }, adj: ["jp_korea_n", "cn_chahar", "cn_hebei", "siberia_east", "siberia_mid"] },
-
-  // 中国大陸（12）
-  cn_chahar:   { name: "察哈爾・綏遠", owner: "CHI", core: "CHI", pts: "745,142 796,142 796,164 745,164", ind: 2, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["jp_manchuria", "cn_hebei", "cn_shanxi", "siberia_mid"] },
-  cn_hebei:    { name: "河北・北京", owner: "CHI", core: "CHI", pts: "776,164 804,164 804,184 776,184", ind: 4, mil: 1, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["jp_manchuria", "cn_chahar", "cn_shanxi", "cn_shandong", "cn_henan"] },
-  cn_shandong: { name: "山東", owner: "CHI", core: "CHI", pts: "792,180 816,180 816,198 792,198", ind: 3, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["cn_hebei", "cn_henan", "cn_jiangsu"] },
-  cn_shanxi:   { name: "山西", owner: "CHI", core: "CHI", pts: "754,164 776,164 776,192 754,192", ind: 2, mil: 0, dock: 0, res: { oil: 1, steel: 2, aluminum: 0, rubber: 0 }, adj: ["cn_chahar", "cn_hebei", "cn_henan", "cn_sichuan"] },
-  cn_jiangsu:  { name: "江蘇・上海・南京", owner: "CHI", core: "CHI", pts: "790,198 818,198 818,216 790,216", ind: 6, mil: 1, dock: 1, res: { oil: 0, steel: 1, aluminum: 1, rubber: 0 }, adj: ["cn_shandong", "cn_henan", "cn_hubei", "cn_zhemin"] },
-  cn_zhemin:   { name: "浙江・福建", owner: "CHI", core: "CHI", pts: "790,216 814,216 814,238 790,238", ind: 2, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["cn_jiangsu", "cn_hubei", "cn_hunan", "cn_guangdong", "jp_taiwan"] },
-  cn_guangdong:{ name: "広東", owner: "CHI", core: "CHI", pts: "768,232 794,232 794,250 768,250", ind: 3, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 1, rubber: 1 }, adj: ["cn_zhemin", "cn_hunan", "cn_yungui", "jp_taiwan", "sea_tonkin"] },
-  cn_henan:    { name: "河南", owner: "CHI", core: "CHI", pts: "766,184 792,184 792,204 766,204", ind: 1, mil: 0, dock: 0, res: { oil: 0, steel: 1, aluminum: 0, rubber: 0 }, adj: ["cn_hebei", "cn_shandong", "cn_shanxi", "cn_jiangsu", "cn_hubei"] },
-  cn_hubei:    { name: "湖北・武漢", owner: "CHI", core: "CHI", pts: "762,204 790,204 790,220 762,220", ind: 3, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["cn_henan", "cn_jiangsu", "cn_zhemin", "cn_hunan", "cn_sichuan"] },
-  cn_hunan:    { name: "湖南", owner: "CHI", core: "CHI", pts: "762,220 790,220 790,234 762,234", ind: 1, mil: 0, dock: 0, res: { oil: 0, steel: 1, aluminum: 0, rubber: 0 }, adj: ["cn_hubei", "cn_zhemin", "cn_guangdong", "cn_yungui", "cn_sichuan"] },
-  cn_sichuan:  { name: "四川・重慶", owner: "CHI", core: "CHI", pts: "726,192 762,192 762,226 726,226", ind: 4, mil: 1, dock: 0, res: { oil: 1, steel: 1, aluminum: 0, rubber: 0 }, adj: ["cn_shanxi", "cn_hubei", "cn_hunan", "cn_yungui", "in_assam"] },
-  cn_yungui:   { name: "雲南・広西", owner: "CHI", core: "CHI", pts: "730,226 768,226 768,250 730,250", ind: 1, mil: 0, dock: 0, res: { oil: 0, steel: 1, aluminum: 0, rubber: 1 }, adj: ["cn_sichuan", "cn_hunan", "cn_guangdong", "sea_tonkin", "sea_burma", "sea_siam_n"] },
-
-  // 東南アジア・蘭印（16）
-  sea_siam_n:  { name: "シャム北部", owner: "SIA", core: "SIA", pts: "734,250 756,250 756,268 734,268", ind: 4, mil: 0, dock: 0, res: { oil: 0, steel: 1, aluminum: 0, rubber: 2 }, adj: ["cn_yungui", "sea_burma", "sea_tonkin", "sea_siam_s"] },
-  sea_siam_s:  { name: "シャム南部・バンコク", owner: "SIA", core: "SIA", pts: "736,268 758,268 758,286 736,286", ind: 6, mil: 1, dock: 0, res: { oil: 0, steel: 1, aluminum: 0, rubber: 6 }, adj: ["sea_siam_n", "sea_cochin", "sea_malaya"] },
-  sea_tonkin:  { name: "トンキン・ハノイ", owner: "FRA", core: "FRA", pts: "756,248 778,248 778,268 756,268", ind: 2, mil: 0, dock: 0, res: { oil: 1, steel: 2, aluminum: 1, rubber: 4 }, adj: ["cn_guangdong", "cn_yungui", "sea_siam_n", "sea_cochin"] },
-  sea_cochin:  { name: "コーチシナ・サイゴン", owner: "FRA", core: "FRA", pts: "758,268 782,268 782,288 758,288", ind: 3, mil: 0, dock: 1, res: { oil: 1, steel: 2, aluminum: 1, rubber: 12 }, adj: ["sea_tonkin", "sea_siam_s", "ph_luzon", "sea_borneo_n"] },
-  sea_burma:   { name: "ビルマ", owner: "ENG", core: "ENG", pts: "712,232 734,232 734,272 712,272", ind: 3, mil: 0, dock: 0, res: { oil: 4, steel: 2, aluminum: 1, rubber: 4 }, adj: ["in_assam", "cn_yungui", "sea_siam_n", "sea_malaya"] },
-  sea_malaya:  { name: "マレー半島", owner: "ENG", core: "ENG", pts: "738,286 756,286 756,304 738,304", ind: 3, mil: 0, dock: 0, res: { oil: 1, steel: 2, aluminum: 2, rubber: 14 }, adj: ["sea_burma", "sea_siam_s", "sea_singapore", "sea_sumatra_n"] },
-  sea_singapore:{ name: "シンガポール", owner: "ENG", core: "ENG", pts: "746,304 760,304 760,314 746,314", ind: 4, mil: 0, dock: 2, res: { oil: 1, steel: 0, aluminum: 1, rubber: 6 }, adj: ["sea_malaya", "sea_sumatra_s", "sea_borneo_s"] },
-  sea_sumatra_n:{ name: "スマトラ北部", owner: "HOL", core: "HOL", pts: "726,298 746,298 746,316 726,316", ind: 1, mil: 0, dock: 0, res: { oil: 6, steel: 0, aluminum: 0, rubber: 8 }, adj: ["sea_malaya", "sea_sumatra_s"] },
-  sea_sumatra_s:{ name: "スマトラ南部・パレンバン", owner: "HOL", core: "HOL", pts: "740,316 762,316 762,332 740,332", ind: 2, mil: 0, dock: 0, res: { oil: 10, steel: 0, aluminum: 1, rubber: 8 }, adj: ["sea_sumatra_n", "sea_singapore", "sea_java_w"] },
-  sea_java_w:  { name: "ジャワ西部・バタビア", owner: "HOL", core: "HOL", pts: "758,332 778,332 778,344 758,344", ind: 3, mil: 1, dock: 0, res: { oil: 1, steel: 1, aluminum: 0, rubber: 4 }, adj: ["sea_sumatra_s", "sea_java_e"] },
-  sea_java_e:  { name: "ジャワ東部・スラバヤ", owner: "HOL", core: "HOL", pts: "778,332 800,332 800,344 778,344", ind: 2, mil: 0, dock: 1, res: { oil: 1, steel: 1, aluminum: 0, rubber: 2 }, adj: ["sea_java_w", "sea_borneo_s", "sea_celebes", "au_west"] },
-  sea_borneo_n:{ name: "ボルネオ北部（英）", owner: "ENG", core: "ENG", pts: "776,294 804,294 804,310 776,310", ind: 1, mil: 0, dock: 0, res: { oil: 4, steel: 0, aluminum: 0, rubber: 4 }, adj: ["sea_cochin", "sea_borneo_s", "ph_mindanao"] },
-  sea_borneo_s:{ name: "ボルネオ南部（蘭）", owner: "HOL", core: "HOL", pts: "774,310 804,310 804,328 774,328", ind: 1, mil: 0, dock: 0, res: { oil: 6, steel: 0, aluminum: 0, rubber: 4 }, adj: ["sea_singapore", "sea_borneo_n", "sea_java_e", "sea_celebes"] },
-  sea_celebes: { name: "セレベス", owner: "HOL", core: "HOL", pts: "806,312 826,312 826,332 806,332", ind: 1, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 1, rubber: 2 }, adj: ["sea_borneo_s", "sea_java_e", "sea_molucca", "ph_mindanao"] },
-  sea_molucca: { name: "モルッカ・ハルマヘラ", owner: "HOL", core: "HOL", pts: "828,308 846,308 846,326 828,326", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["sea_celebes", "sea_wng", "pac_palau"] },
-  sea_wng:     { name: "西ニューギニア", owner: "HOL", core: "HOL", pts: "848,314 880,314 880,334 848,334", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["sea_molucca", "pac_moresby", "au_north"] },
-
-  // 太平洋の島嶼（22）
-  ph_luzon:    { name: "ルソン・マニラ", owner: "USA", core: "USA", kind: "island", cx: 822, cy: 248, pts: "816,242 828,242 828,254 816,254", ind: 3, mil: 0, dock: 1, res: { oil: 1, steel: 1, aluminum: 1, rubber: 2 }, adj: ["jp_taiwan", "sea_cochin", "ph_mindanao", "pac_guam"] },
-  ph_mindanao: { name: "ミンダナオ", owner: "USA", core: "USA", kind: "island", cx: 830, cy: 274, pts: "824,268 836,268 836,280 824,280", ind: 2, mil: 0, dock: 0, res: { oil: 1, steel: 1, aluminum: 1, rubber: 2 }, adj: ["ph_luzon", "sea_borneo_n", "sea_celebes", "pac_palau"] },
-  pac_kuril:   { name: "千島列島", owner: "JAP", core: "JAP", kind: "island", cx: 904, cy: 128, pts: "898,122 910,122 910,134 898,134", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["jp_hokkaido", "pac_aleutian"] },
-  pac_aleutian:{ name: "アリューシャン", owner: "USA", core: "USA", kind: "island", cx: 952, cy: 112, pts: "946,106 958,106 958,118 946,118", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_kuril", "us_alaska"] },
-  pac_iwo:     { name: "小笠原・硫黄島", owner: "JAP", core: "JAP", kind: "island", cx: 882, cy: 214, pts: "876,208 888,208 888,220 876,220", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["jp_kanto", "pac_saipan", "pac_marcus"] },
-  pac_marcus:  { name: "南鳥島", owner: "JAP", core: "JAP", kind: "island", cx: 916, cy: 218, pts: "910,212 922,212 922,224 910,224", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_iwo", "pac_wake"] },
-  pac_wake:    { name: "ウェーク島", owner: "USA", core: "USA", kind: "island", cx: 950, cy: 226, pts: "944,220 956,220 956,232 944,232", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_marcus", "pac_midway", "pac_marshall"] },
-  pac_midway:  { name: "ミッドウェー", owner: "USA", core: "USA", kind: "island", cx: 28, cy: 204, pts: "22,198 34,198 34,210 22,210", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_wake", "pac_hawaii"] },
-  pac_hawaii:  { name: "ハワイ・オアフ", owner: "USA", core: "USA", kind: "island", cx: 66, cy: 224, pts: "60,218 72,218 72,230 60,230", ind: 4, mil: 1, dock: 2, res: { oil: 2, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_midway", "us_west", "pac_samoa"] },
-  pac_saipan:  { name: "サイパン・マリアナ", owner: "JAP", core: "JAP", kind: "island", cx: 892, cy: 242, pts: "886,236 898,236 898,248 886,248", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_iwo", "pac_guam", "pac_truk"] },
-  pac_guam:    { name: "グアム", owner: "USA", core: "USA", kind: "island", cx: 888, cy: 260, pts: "882,254 894,254 894,266 882,266", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_saipan", "ph_luzon", "pac_palau"] },
-  pac_palau:   { name: "パラオ", owner: "JAP", core: "JAP", kind: "island", cx: 862, cy: 282, pts: "856,276 868,276 868,288 856,288", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["ph_mindanao", "sea_molucca", "pac_guam", "pac_truk"] },
-  pac_truk:    { name: "トラック諸島", owner: "JAP", core: "JAP", kind: "island", cx: 912, cy: 278, pts: "906,272 918,272 918,284 906,284", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_saipan", "pac_palau", "pac_ponape", "pac_rabaul"] },
-  pac_ponape:  { name: "ポナペ", owner: "JAP", core: "JAP", kind: "island", cx: 934, cy: 274, pts: "928,268 940,268 940,280 928,280", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_truk", "pac_marshall"] },
-  pac_marshall:{ name: "マーシャル・クェゼリン", owner: "JAP", core: "JAP", kind: "island", cx: 960, cy: 264, pts: "954,258 966,258 966,270 954,270", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_ponape", "pac_wake", "pac_gilbert"] },
-  pac_gilbert: { name: "ギルバート・タラワ", owner: "ENG", core: "ENG", kind: "island", cx: 974, cy: 290, pts: "968,284 980,284 980,296 968,296", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_marshall", "pac_fiji", "pac_samoa"] },
-  pac_rabaul:  { name: "ラバウル", owner: "AST", core: "AST", kind: "island", cx: 912, cy: 312, pts: "906,306 918,306 918,318 906,318", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_truk", "pac_guadal", "pac_moresby"] },
-  pac_guadal:  { name: "ガダルカナル", owner: "ENG", core: "ENG", kind: "island", cx: 936, cy: 326, pts: "930,320 942,320 942,332 930,332", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_rabaul", "pac_newcal", "pac_fiji"] },
-  pac_moresby: { name: "ポートモレスビー", owner: "AST", core: "AST", kind: "island", cx: 888, cy: 332, pts: "882,326 894,326 894,338 882,338", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["sea_wng", "pac_rabaul", "au_east"] },
-  pac_fiji:    { name: "フィジー", owner: "ENG", core: "ENG", kind: "island", cx: 976, cy: 344, pts: "970,338 982,338 982,350 970,350", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_gilbert", "pac_guadal", "pac_samoa", "nz_main"] },
-  pac_samoa:   { name: "サモア", owner: "USA", core: "USA", kind: "island", cx: 24, cy: 332, pts: "18,326 30,326 30,338 18,338", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_hawaii", "pac_gilbert", "pac_fiji"] },
-  pac_newcal:  { name: "ニューカレドニア", owner: "FRA", core: "FRA", kind: "island", cx: 948, cy: 362, pts: "942,356 954,356 954,368 942,368", ind: 0, mil: 0, dock: 0, res: { oil: 0, steel: 0, aluminum: 0, rubber: 0 }, adj: ["pac_guadal", "au_east", "nz_main"] },
-  // 豪州・NZ（4）
-  au_west:     { name: "西オーストラリア", owner: "AST", core: "AST", pts: "806,348 852,348 852,412 806,412", ind: 6, mil: 0, dock: 1, res: { oil: 0, steel: 6, aluminum: 2, rubber: 0 }, adj: ["sea_java_e", "au_north", "au_east"] },
-  au_north:    { name: "北部準州・クイーンズランド", owner: "AST", core: "AST", pts: "852,338 902,338 902,378 852,378", ind: 5, mil: 1, dock: 0, res: { oil: 0, steel: 2, aluminum: 2, rubber: 0 }, adj: ["sea_wng", "au_west", "au_east"] },
-  au_east:     { name: "シドニー・メルボルン", owner: "AST", core: "AST", pts: "852,378 902,378 902,418 852,418", ind: 11, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["au_west", "au_north", "pac_moresby", "pac_newcal", "nz_main"] },
-  nz_main:     { name: "ニュージーランド", owner: "NZL", core: "NZL", pts: "922,398 956,398 956,438 922,438", ind: 10, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["au_east", "pac_newcal", "pac_fiji"] },
-
-  // インド・ソ連（11）
-  in_west:     { name: "インダス・ボンベイ", owner: "ENG", core: "ENG", pts: "662,198 692,198 692,246 662,246", ind: 7, mil: 1, dock: 1, res: { oil: 1, steel: 3, aluminum: 2, rubber: 1 }, adj: ["me_iran_e", "in_south", "in_bengal", "sov_cas"] },
-  in_south:    { name: "デカン・マドラス", owner: "ENG", core: "ENG", pts: "676,246 704,246 704,274 676,274", ind: 6, mil: 0, dock: 0, res: { oil: 0, steel: 3, aluminum: 2, rubber: 3 }, adj: ["in_west", "in_bengal"] },
-  in_bengal:   { name: "ガンジス・カルカッタ", owner: "ENG", core: "ENG", pts: "692,202 716,202 716,246 692,246", ind: 7, mil: 1, dock: 0, res: { oil: 0, steel: 4, aluminum: 1, rubber: 2 }, adj: ["in_west", "in_south", "in_assam"] },
-  in_assam:    { name: "アッサム", owner: "ENG", core: "ENG", pts: "710,204 728,204 728,232 710,232", ind: 2, mil: 0, dock: 0, res: { oil: 1, steel: 0, aluminum: 1, rubber: 2 }, adj: ["in_bengal", "cn_sichuan", "sea_burma"] },
-  sov_west:    { name: "モスクワ・レニングラード", owner: "SOV", core: "SOV", pts: "566,76 618,76 618,136 566,136", ind: 24, mil: 3, dock: 1, res: { oil: 4, steel: 8, aluminum: 3, rubber: 0 }, adj: ["eu_fin", "eu_est", "eu_lat", "eu_pol_e", "sov_ukr", "sov_ural"] },
-  sov_ukr:     { name: "ウクライナ・キエフ", owner: "SOV", core: "SOV", pts: "568,136 616,136 616,164 568,164", ind: 14, mil: 2, dock: 1, res: { oil: 2, steel: 6, aluminum: 2, rubber: 0 }, adj: ["sov_west", "eu_pol_e", "eu_rom", "sov_cauc"] },
-  sov_cauc:    { name: "バクー・カフカス", owner: "SOV", core: "SOV", pts: "602,164 636,164 636,184 602,184", ind: 6, mil: 1, dock: 0, res: { oil: 18, steel: 2, aluminum: 1, rubber: 0 }, adj: ["sov_ukr", "sov_ural", "me_tur_e", "me_iran_w"] },
-  sov_ural:    { name: "ウラル工業地帯", owner: "SOV", core: "SOV", pts: "618,80 668,80 668,154 618,154", ind: 14, mil: 2, dock: 0, res: { oil: 3, steel: 6, aluminum: 3, rubber: 0 }, adj: ["sov_west", "sov_cauc", "sov_cas", "siberia_mid"] },
-  sov_cas:     { name: "中央アジア", owner: "SOV", core: "SOV", pts: "636,154 696,154 696,192 636,192", ind: 4, mil: 0, dock: 0, res: { oil: 2, steel: 2, aluminum: 1, rubber: 0 }, adj: ["sov_ural", "me_iran_e", "in_west", "siberia_mid"] },
-  siberia_mid: { name: "シベリア中部", owner: "SOV", core: "SOV", pts: "668,76 792,76 792,134 668,134", ind: 8, mil: 1, dock: 0, res: { oil: 2, steel: 3, aluminum: 1, rubber: 0 }, adj: ["sov_ural", "sov_cas", "cn_chahar", "jp_manchuria", "siberia_east"] },
-  siberia_east:{ name: "沿海州・ウラジオストク", owner: "SOV", core: "SOV", pts: "792,76 868,76 868,124 792,124", ind: 5, mil: 0, dock: 1, res: { oil: 1, steel: 1, aluminum: 1, rubber: 0 }, adj: ["siberia_mid", "jp_manchuria", "jp_korea_n", "jp_karafuto"] },
-
-  // 中東（6）
-  me_tur_w:    { name: "アナトリア西部", owner: "TUR", core: "TUR", pts: "554,162 586,162 586,184 554,184", ind: 10, mil: 1, dock: 1, res: { oil: 1, steel: 5, aluminum: 2, rubber: 0 }, adj: ["eu_gre", "eu_bul", "me_tur_e"] },
-  me_tur_e:    { name: "アナトリア東部", owner: "TUR", core: "TUR", pts: "586,162 614,162 614,186 586,186", ind: 6, mil: 0, dock: 0, res: { oil: 1, steel: 3, aluminum: 2, rubber: 0 }, adj: ["me_tur_w", "sov_cauc", "me_iran_w", "me_iraq"] },
-  me_iran_w:   { name: "イラン西部・テヘラン", owner: "PER", core: "PER", pts: "614,184 642,184 642,222 614,222", ind: 8, mil: 1, dock: 0, res: { oil: 14, steel: 1, aluminum: 0, rubber: 0 }, adj: ["me_tur_e", "sov_cauc", "me_iraq", "me_iran_e"] },
-  me_iran_e:   { name: "イラン東部", owner: "PER", core: "PER", pts: "642,186 664,186 664,224 642,224", ind: 4, mil: 0, dock: 0, res: { oil: 6, steel: 1, aluminum: 0, rubber: 0 }, adj: ["me_iran_w", "sov_cas", "in_west"] },
-  me_iraq:     { name: "イラク王国", owner: "IRQ", core: "IRQ", pts: "586,186 614,186 614,216 586,216", ind: 10, mil: 1, dock: 0, res: { oil: 16, steel: 0, aluminum: 0, rubber: 0 }, adj: ["me_tur_e", "me_iran_w", "me_saudi", "af_egypt"] },
-  me_saudi:    { name: "サウジアラビア", owner: "SAU", core: "SAU", pts: "576,216 626,216 626,258 576,258", ind: 8, mil: 0, dock: 0, res: { oil: 16, steel: 0, aluminum: 0, rubber: 0 }, adj: ["me_iraq", "af_egypt"] },
-
-  // ヨーロッパ（32）
-  eu_ire:      { name: "アイルランド", owner: "IRE", core: "IRE", pts: "434,116 448,116 448,134 434,134", ind: 12, mil: 1, dock: 1, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["eu_uk_n"] },
-  eu_uk_n:     { name: "スコットランド・北部", owner: "ENG", core: "ENG", pts: "448,104 470,104 470,126 448,126", ind: 18, mil: 2, dock: 3, res: { oil: 3, steel: 5, aluminum: 2, rubber: 0 }, adj: ["eu_ire", "eu_uk_s", "eu_nor"] },
-  eu_uk_s:     { name: "イングランド・ロンドン", owner: "ENG", core: "ENG", pts: "448,126 474,126 474,146 448,146", ind: 37, mil: 3, dock: 4, res: { oil: 5, steel: 7, aluminum: 4, rubber: 0 }, adj: ["eu_uk_n", "eu_fra_n"] },
-  eu_fra_n:    { name: "フランス北部・パリ", owner: "FRA", core: "FRA", pts: "454,146 488,146 488,164 454,164", ind: 34, mil: 4, dock: 2, res: { oil: 1, steel: 11, aluminum: 6, rubber: 0 }, adj: ["eu_uk_s", "eu_bel", "eu_lux", "eu_ger_w", "eu_fra_s"] },
-  eu_fra_s:    { name: "フランス南部・マルセイユ", owner: "FRA", core: "FRA", pts: "458,164 490,164 490,178 458,178", ind: 21, mil: 2, dock: 2, res: { oil: 1, steel: 5, aluminum: 10, rubber: 0 }, adj: ["eu_fra_n", "eu_spr", "eu_swi", "eu_ita_n", "af_frw"] },
-  eu_spr:      { name: "スペイン", owner: "SPR", core: "SPR", pts: "436,172 464,172 464,198 436,198", ind: 22, mil: 2, dock: 2, res: { oil: 0, steel: 12, aluminum: 4, rubber: 0 }, adj: ["eu_fra_s", "eu_por"] },
-  eu_por:      { name: "ポルトガル", owner: "POR", core: "POR", pts: "424,174 436,174 436,198 424,198", ind: 12, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 2, rubber: 2 }, adj: ["eu_spr"] },
-  eu_hol:      { name: "オランダ本土", owner: "HOL", core: "HOL", pts: "484,126 498,126 498,138 484,138", ind: 14, mil: 1, dock: 2, res: { oil: 0, steel: 2, aluminum: 2, rubber: 0 }, adj: ["eu_bel", "eu_ger_w"] },
-  eu_bel:      { name: "ベルギー本土", owner: "BEL", core: "BEL", pts: "480,138 494,138 494,148 480,148", ind: 16, mil: 2, dock: 1, res: { oil: 0, steel: 6, aluminum: 2, rubber: 0 }, adj: ["eu_hol", "eu_fra_n", "eu_lux", "eu_ger_w"] },
-  eu_lux:      { name: "ルクセンブルク", owner: "LUX", core: "LUX", pts: "490,146 498,146 498,153 490,153", ind: 10, mil: 1, dock: 0, res: { oil: 0, steel: 10, aluminum: 0, rubber: 0 }, adj: ["eu_bel", "eu_fra_n", "eu_ger_w"] },
-  eu_swi:      { name: "スイス", owner: "SWI", core: "SWI", pts: "488,156 506,156 506,168 488,168", ind: 18, mil: 2, dock: 0, res: { oil: 0, steel: 4, aluminum: 8, rubber: 0 }, adj: ["eu_fra_s", "eu_ger_w", "eu_aus", "eu_ita_n"] },
-  eu_den:      { name: "デンマーク", owner: "DEN", core: "DEN", pts: "496,112 510,112 510,124 496,124", ind: 16, mil: 1, dock: 2, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["eu_ger_w", "eu_swe"] },
-  eu_ger_w:    { name: "ドイツ西部・ルール", owner: "GER", core: "GER", pts: "498,124 520,124 520,154 498,154", ind: 35, mil: 4, dock: 2, res: { oil: 2, steel: 18, aluminum: 8, rubber: 0 }, adj: ["eu_den", "eu_hol", "eu_bel", "eu_lux", "eu_fra_n", "eu_swi", "eu_aus", "eu_ger_e"] },
-  eu_ger_e:    { name: "ドイツ東部・ベルリン", owner: "GER", core: "GER", pts: "520,122 542,122 542,148 520,148", ind: 30, mil: 4, dock: 2, res: { oil: 2, steel: 10, aluminum: 8, rubber: 0 }, adj: ["eu_ger_w", "eu_cze", "eu_pol_w", "eu_aus"] },
-  eu_aus:      { name: "オーストリア", owner: "AUS", core: "AUS", pts: "506,154 532,154 532,166 506,166", ind: 18, mil: 2, dock: 0, res: { oil: 2, steel: 8, aluminum: 4, rubber: 0 }, adj: ["eu_swi", "eu_ger_w", "eu_ger_e", "eu_cze", "eu_hun", "eu_yug", "eu_ita_n"] },
-  eu_ita_n:    { name: "イタリア北部", owner: "ITA", core: "ITA", pts: "496,168 522,168 522,184 496,184", ind: 24, mil: 3, dock: 2, res: { oil: 0, steel: 8, aluminum: 6, rubber: 0 }, adj: ["eu_fra_s", "eu_swi", "eu_aus", "eu_yug", "eu_ita_s"] },
-  eu_ita_s:    { name: "イタリア南部・シチリア", owner: "ITA", core: "ITA", pts: "506,184 528,184 528,204 506,204", ind: 14, mil: 1, dock: 3, res: { oil: 0, steel: 4, aluminum: 4, rubber: 0 }, adj: ["eu_ita_n", "af_libya"] },
-  eu_nor:      { name: "ノルウェー", owner: "NOR", core: "NOR", pts: "488,72 510,72 510,114 488,114", ind: 14, mil: 1, dock: 2, res: { oil: 0, steel: 8, aluminum: 12, rubber: 0 }, adj: ["eu_uk_n", "eu_swe"] },
-  eu_swe:      { name: "スウェーデン", owner: "SWE", core: "SWE", pts: "510,72 534,72 534,118 510,118", ind: 22, mil: 2, dock: 2, res: { oil: 0, steel: 24, aluminum: 4, rubber: 0 }, adj: ["eu_nor", "eu_den", "eu_fin"] },
-  eu_fin:      { name: "フィンランド", owner: "FIN", core: "FIN", pts: "534,70 564,70 564,110 534,110", ind: 14, mil: 1, dock: 1, res: { oil: 0, steel: 6, aluminum: 2, rubber: 0 }, adj: ["eu_swe", "sov_west", "eu_est"] },
-  eu_est:      { name: "エストニア", owner: "EST", core: "EST", pts: "544,110 564,110 564,120 544,120", ind: 8, mil: 1, dock: 0, res: { oil: 2, steel: 2, aluminum: 0, rubber: 0 }, adj: ["eu_fin", "sov_west", "eu_lat"] },
-  eu_lat:      { name: "ラトビア", owner: "LAT", core: "LAT", pts: "542,120 564,120 564,130 542,130", ind: 9, mil: 1, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["eu_est", "sov_west", "eu_lit"] },
-  eu_lit:      { name: "リトアニア", owner: "LIT", core: "LIT", pts: "542,130 562,130 562,139 542,139", ind: 9, mil: 1, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 0 }, adj: ["eu_lat", "eu_pol_w", "eu_pol_e"] },
-  eu_pol_w:    { name: "ポーランド西部・ワルシャワ", owner: "POL", core: "POL", pts: "542,138 560,138 560,152 542,152", ind: 16, mil: 2, dock: 1, res: { oil: 1, steel: 10, aluminum: 2, rubber: 0 }, adj: ["eu_ger_e", "eu_lit", "eu_cze", "eu_pol_e"] },
-  eu_pol_e:    { name: "ポーランド東部", owner: "POL", core: "POL", pts: "560,136 576,136 576,154 560,154", ind: 10, mil: 1, dock: 0, res: { oil: 3, steel: 4, aluminum: 0, rubber: 0 }, adj: ["eu_pol_w", "eu_lit", "sov_west", "sov_ukr", "eu_rom"] },
-  eu_cze:      { name: "チェコスロバキア", owner: "CZE", core: "CZE", pts: "524,148 554,148 554,158 524,158", ind: 28, mil: 4, dock: 0, res: { oil: 0, steel: 14, aluminum: 4, rubber: 0 }, adj: ["eu_ger_e", "eu_aus", "eu_pol_w", "eu_hun"] },
-  eu_hun:      { name: "ハンガリー", owner: "HUN", core: "HUN", pts: "532,158 558,158 558,170 532,170", ind: 16, mil: 2, dock: 0, res: { oil: 2, steel: 6, aluminum: 12, rubber: 0 }, adj: ["eu_aus", "eu_cze", "eu_rom", "eu_yug"] },
-  eu_rom:      { name: "ルーマニア", owner: "ROM", core: "ROM", pts: "558,154 584,154 584,174 558,174", ind: 18, mil: 2, dock: 1, res: { oil: 20, steel: 6, aluminum: 2, rubber: 0 }, adj: ["eu_pol_e", "sov_ukr", "eu_hun", "eu_yug", "eu_bul"] },
-  eu_yug:      { name: "ユーゴスラビア", owner: "YUG", core: "YUG", pts: "524,170 554,170 554,188 524,188", ind: 16, mil: 1, dock: 1, res: { oil: 0, steel: 8, aluminum: 8, rubber: 0 }, adj: ["eu_ita_n", "eu_aus", "eu_hun", "eu_rom", "eu_bul", "eu_alb", "eu_gre"] },
-  eu_bul:      { name: "ブルガリア", owner: "BUL", core: "BUL", pts: "554,174 580,174 580,188 554,188", ind: 12, mil: 1, dock: 0, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["eu_rom", "eu_yug", "eu_gre", "me_tur_w"] },
-  eu_alb:      { name: "アルバニア", owner: "ALB", core: "ALB", pts: "532,188 544,188 544,198 532,198", ind: 6, mil: 0, dock: 0, res: { oil: 4, steel: 0, aluminum: 0, rubber: 0 }, adj: ["eu_yug", "eu_gre"] },
-  eu_gre:      { name: "ギリシャ", owner: "GRE", core: "GRE", pts: "544,188 564,188 564,208 544,208", ind: 12, mil: 1, dock: 1, res: { oil: 0, steel: 4, aluminum: 6, rubber: 0 }, adj: ["eu_yug", "eu_alb", "eu_bul", "me_tur_w"] },
-
-  // 米州（17）
-  us_alaska:   { name: "アラスカ", owner: "USA", core: "USA", pts: "52,82 118,82 118,126 52,126", ind: 4, mil: 0, dock: 0, res: { oil: 4, steel: 2, aluminum: 0, rubber: 0 }, adj: ["pac_aleutian", "ca_west"] },
-  ca_west:     { name: "カナダ西部", owner: "CAN", core: "CAN", pts: "118,82 204,82 204,146 118,146", ind: 10, mil: 1, dock: 1, res: { oil: 3, steel: 6, aluminum: 6, rubber: 0 }, adj: ["us_alaska", "ca_east", "us_west"] },
-  ca_east:     { name: "カナダ東部・オタワ", owner: "CAN", core: "CAN", pts: "204,82 292,82 292,146 204,146", ind: 18, mil: 2, dock: 1, res: { oil: 1, steel: 10, aluminum: 12, rubber: 0 }, adj: ["ca_west", "us_mid", "us_east"] },
-  us_west:     { name: "アメリカ西海岸", owner: "USA", core: "USA", pts: "126,146 178,146 178,204 126,204", ind: 20, mil: 2, dock: 3, res: { oil: 12, steel: 6, aluminum: 8, rubber: 1 }, adj: ["ca_west", "us_mid", "us_texas", "mx_main", "pac_hawaii"] },
-  us_mid:      { name: "アメリカ中西部", owner: "USA", core: "USA", pts: "178,146 232,146 232,188 178,188", ind: 24, mil: 3, dock: 0, res: { oil: 6, steel: 16, aluminum: 8, rubber: 1 }, adj: ["ca_east", "us_west", "us_texas", "us_east"] },
-  us_texas:    { name: "テキサス・南部", owner: "USA", core: "USA", pts: "178,188 242,188 242,214 178,214", ind: 12, mil: 1, dock: 1, res: { oil: 20, steel: 4, aluminum: 4, rubber: 1 }, adj: ["us_west", "us_mid", "us_east", "mx_main"] },
-  us_east:     { name: "アメリカ東海岸・ワシントン", owner: "USA", core: "USA", pts: "232,146 284,146 284,196 232,196", ind: 35, mil: 3, dock: 2, res: { oil: 4, steel: 12, aluminum: 6, rubber: 1 }, adj: ["ca_east", "us_mid", "us_texas", "sa_cub"] },
-  mx_main:     { name: "メキシコ", owner: "MEX", core: "MEX", pts: "148,208 214,208 214,254 166,254", ind: 16, mil: 1, dock: 1, res: { oil: 16, steel: 6, aluminum: 2, rubber: 2 }, adj: ["us_west", "us_texas", "sa_col", "sa_cub"] },
-  sa_cub:      { name: "キューバ", owner: "CUB", core: "CUB", kind: "island", cx: 242, cy: 226, pts: "236,220 248,220 248,232 236,232", ind: 11, mil: 1, dock: 0, res: { oil: 0, steel: 6, aluminum: 2, rubber: 0 }, adj: ["us_east", "mx_main", "sa_ven"] },
-  sa_col:      { name: "コロンビア", owner: "COL", core: "COL", pts: "228,256 262,256 262,286 228,286", ind: 12, mil: 1, dock: 0, res: { oil: 8, steel: 4, aluminum: 0, rubber: 4 }, adj: ["mx_main", "sa_ven", "sa_pru", "sa_bra_n"] },
-  sa_ven:      { name: "ベネズエラ", owner: "VEN", core: "VEN", pts: "262,254 298,254 298,280 262,280", ind: 12, mil: 1, dock: 0, res: { oil: 28, steel: 4, aluminum: 0, rubber: 0 }, adj: ["sa_cub", "sa_col", "sa_bra_n"] },
-  sa_pru:      { name: "ペルー", owner: "PRU", core: "PRU", pts: "228,286 260,286 260,330 228,330", ind: 12, mil: 1, dock: 1, res: { oil: 8, steel: 8, aluminum: 2, rubber: 4 }, adj: ["sa_col", "sa_bol", "sa_chl", "sa_bra_n"] },
-  sa_bol:      { name: "ボリビア", owner: "BOL", core: "BOL", pts: "260,312 290,312 290,346 260,346", ind: 8, mil: 0, dock: 0, res: { oil: 2, steel: 8, aluminum: 2, rubber: 2 }, adj: ["sa_pru", "sa_chl", "sa_arg", "sa_bra_s"] },
-  sa_chl:      { name: "チリ", owner: "CHL", core: "CHL", pts: "248,330 264,330 264,436 248,436", ind: 15, mil: 1, dock: 1, res: { oil: 0, steel: 16, aluminum: 4, rubber: 0 }, adj: ["sa_pru", "sa_bol", "sa_arg"] },
-  sa_bra_n:    { name: "ブラジル北部・アマゾン", owner: "BRA", core: "BRA", pts: "260,280 342,280 342,320 260,320", ind: 6, mil: 0, dock: 0, res: { oil: 1, steel: 4, aluminum: 2, rubber: 14 }, adj: ["sa_col", "sa_ven", "sa_pru", "sa_bra_s"] },
-  sa_bra_s:    { name: "ブラジル南部・リオ", owner: "BRA", core: "BRA", pts: "290,320 344,320 344,366 290,366", ind: 14, mil: 1, dock: 1, res: { oil: 1, steel: 8, aluminum: 2, rubber: 2 }, adj: ["sa_bra_n", "sa_bol", "sa_arg"] },
-  sa_arg:      { name: "アルゼンチン", owner: "ARG", core: "ARG", pts: "264,346 310,346 310,438 264,438", ind: 18, mil: 1, dock: 1, res: { oil: 6, steel: 6, aluminum: 2, rubber: 0 }, adj: ["sa_bol", "sa_chl", "sa_bra_s"] },
-
-  // アフリカ（7）
-  af_egypt:    { name: "エジプト王国", owner: "EGY", core: "EGY", pts: "536,210 576,210 576,250 536,250", ind: 12, mil: 1, dock: 1, res: { oil: 4, steel: 2, aluminum: 0, rubber: 0 }, adj: ["me_iraq", "me_saudi", "af_libya", "af_eth"] },
-  af_libya:    { name: "伊領リビア", owner: "ITA", core: "ITA", pts: "486,204 536,204 536,246 486,246", ind: 4, mil: 0, dock: 0, res: { oil: 2, steel: 0, aluminum: 0, rubber: 0 }, adj: ["eu_ita_s", "af_egypt", "af_frw"] },
-  af_frw:      { name: "仏領西・赤道アフリカ", owner: "FRA", core: "FRA", pts: "436,200 486,200 508,288 436,274", ind: 5, mil: 0, dock: 0, res: { oil: 0, steel: 4, aluminum: 2, rubber: 0 }, adj: ["eu_fra_s", "af_libya", "af_liberia", "af_congo"] },
-  af_liberia:  { name: "リベリア", owner: "LIB", core: "LIB", pts: "432,262 448,262 448,278 432,278", ind: 5, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 8 }, adj: ["af_frw"] },
-  af_congo:    { name: "ベルギー領コンゴ", owner: "BEL", core: "BEL", pts: "508,280 554,280 554,330 508,330", ind: 4, mil: 0, dock: 0, res: { oil: 0, steel: 4, aluminum: 2, rubber: 8 }, adj: ["af_frw", "af_eth", "af_saf"] },
-  af_eth:      { name: "エチオピア帝国", owner: "ETH", core: "ETH", pts: "554,250 594,250 594,286 554,286", ind: 6, mil: 0, dock: 0, res: { oil: 0, steel: 2, aluminum: 0, rubber: 2 }, adj: ["af_egypt", "af_congo"] },
-  af_saf:      { name: "南アフリカ連邦", owner: "SAF", core: "SAF", pts: "514,330 564,330 564,394 514,394", ind: 18, mil: 2, dock: 1, res: { oil: 0, steel: 14, aluminum: 4, rubber: 0 }, adj: ["af_congo"] }
+const ISO_1936_MAP = {
+  "392": "JAP", "410": "JAP", "408": "JAP", "158": "JAP",
+  "156": "CHI", "496": "SOV", "764": "SIA", "036": "AST", "554": "NZL",
+  "608": "USA", "360": "HOL",
+  "826": "ENG", "356": "ENG", "586": "ENG", "050": "ENG", "144": "ENG",
+  "104": "ENG", "458": "ENG", "566": "ENG", "288": "ENG", "404": "ENG",
+  "834": "ENG", "800": "ENG", "716": "ENG", "894": "ENG", "072": "ENG",
+  "729": "ENG", "004": "ENG", "524": "ENG", "064": "ENG",
+  "250": "FRA", "704": "FRA", "418": "FRA", "116": "FRA", "012": "FRA",
+  "504": "FRA", "788": "FRA", "686": "FRA", "466": "FRA", "562": "FRA",
+  "148": "FRA", "384": "FRA", "324": "FRA", "854": "FRA", "120": "FRA",
+  "178": "FRA", "266": "FRA", "140": "FRA", "450": "FRA", "760": "FRA",
+  "422": "FRA",
+  "276": "GER", "380": "ITA", "434": "ITA", "232": "ITA", "706": "ITA",
+  "643": "SOV", "804": "SOV", "112": "SOV", "398": "SOV", "860": "SOV",
+  "795": "SOV", "417": "SOV", "762": "SOV", "268": "SOV", "051": "SOV",
+  "031": "SOV", "498": "SOV",
+  "528": "HOL", "056": "BEL", "180": "BEL", "724": "SPR", "620": "POR",
+  "756": "SWI", "752": "SWE", "578": "NOR", "246": "FIN", "616": "POL",
+  "203": "CZE", "703": "CZE", "348": "HUN", "642": "ROM", "300": "GRE",
+  "372": "IRE", "208": "DEN", "304": "DEN", "352": "DEN", "040": "AUS",
+  "100": "BUL", "008": "ALB", "233": "EST", "428": "LAT", "440": "LIT",
+  "442": "LUX", "688": "YUG", "191": "YUG", "705": "YUG", "070": "YUG",
+  "499": "YUG", "807": "YUG",
+  "840": "USA", "124": "CAN", "484": "MEX", "076": "BRA", "032": "ARG",
+  "792": "TUR", "364": "PER", "368": "IRQ", "682": "SAU", "818": "EGY",
+  "710": "SAF", "231": "ETH", "862": "VEN", "170": "COL", "604": "PRU",
+  "152": "CHL", "068": "BOL", "192": "CUB", "430": "LIB"
 };
 
+function lonLatToSvg(lon, lat) {
+  const x = ((lon + 180) / 360) * 1000;
+  const y = ((82 - lat) / 142) * 470;
+  return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+}
+
+function rectFromLonLat(west, east, north, south) {
+  const [x1, y1] = lonLatToSvg(west, north);
+  const [x2, y2] = lonLatToSvg(east, south);
+  return `${x1},${y1} ${x2},${y1} ${x2},${y2} ${x1},${y2}`;
+}
+
+function pointFromLonLat(lon, lat) {
+  const [cx, cy] = lonLatToSvg(lon, lat);
+  return { cx, cy, pts: `${cx - 5},${cy - 5} ${cx + 5},${cy - 5} ${cx + 5},${cy + 5} ${cx - 5},${cy + 5}` };
+}
+
+const REAL_SCALE_PROVINCES = [
+  ["jp_hokkaido", "北海道", "JAP", [139.5, 146.0, 45.6, 41.3], 3, 0, 0, { steel: 2 }],
+  ["jp_tohoku", "東北", "JAP", [139.0, 142.3, 41.3, 37.0], 4, 0, 0, { oil: 1, steel: 1 }],
+  ["jp_kanto", "関東・東京", "JAP", [138.3, 141.0, 37.0, 34.8], 12, 2, 1, { steel: 1, aluminum: 1 }],
+  ["jp_chukan", "中部・関西", "JAP", [134.2, 138.3, 37.2, 33.4], 10, 1, 1, { steel: 1 }],
+  ["jp_kyushu", "九州・四国", "JAP", [129.4, 134.5, 34.4, 30.8], 5, 1, 1, { steel: 1 }],
+  ["jp_karafuto", "樺太・千島", "JAP", [141.5, 156.0, 51.0, 45.5], 1, 0, 0, { oil: 1 }],
+  ["jp_korea_n", "朝鮮北部", "JAP", [124.2, 130.8, 42.5, 38.0], 3, 0, 0, { steel: 1, aluminum: 1 }],
+  ["jp_korea_s", "朝鮮南部", "JAP", [125.8, 129.6, 38.0, 34.2], 3, 0, 0, {}],
+  ["jp_taiwan", "台湾", "JAP", [119.8, 122.2, 25.4, 21.8], 2, 0, 0, {}],
+  ["jp_manchuria_w", "満州西部・熱河", "JAP", [116.0, 125.0, 50.5, 40.0], 3, 0, 0, { steel: 1 }],
+  ["jp_manchuria_e", "満州東部・奉天", "JAP", [125.0, 135.0, 48.8, 40.0], 4, 1, 1, { steel: 1 }],
+  ["cn_chahar", "察哈爾・綏遠", "CHI", [104.0, 118.0, 44.5, 39.5], 2, 0, 0, { steel: 2 }],
+  ["cn_hebei", "河北・北京", "CHI", [113.5, 120.0, 41.0, 36.2], 4, 1, 0, { steel: 2 }],
+  ["cn_shandong", "山東", "CHI", [116.0, 122.8, 37.8, 34.4], 3, 0, 0, { steel: 2 }],
+  ["cn_shanxi", "山西・陝西", "CHI", [106.0, 114.2, 40.2, 33.5], 2, 0, 0, { oil: 1, steel: 2 }],
+  ["cn_jiangsu", "江蘇・上海・南京", "CHI", [116.2, 122.2, 34.8, 30.6], 6, 1, 1, { steel: 1, aluminum: 1 }],
+  ["cn_zhemin", "浙江・福建", "CHI", [116.5, 122.0, 30.8, 23.8], 2, 0, 0, {}],
+  ["cn_guangdong", "広東・広西", "CHI", [106.5, 117.2, 25.4, 20.2], 3, 0, 0, { aluminum: 1, rubber: 1 }],
+  ["cn_hubei", "湖北・河南・武漢", "CHI", [108.5, 116.5, 36.2, 29.2], 4, 0, 0, { steel: 3 }],
+  ["cn_hunan", "湖南・江西", "CHI", [108.8, 116.5, 29.8, 24.8], 2, 0, 0, { steel: 1 }],
+  ["cn_sichuan", "四川・雲南・重慶", "CHI", [97.5, 109.2, 34.2, 21.2], 5, 1, 0, { oil: 1, steel: 2, rubber: 1 }],
+  ["cn_west", "青海・新疆・チベット", "CHI", [74.0, 104.0, 48.0, 27.0], 1, 0, 0, { oil: 1 }],
+  ["sea_siam", "シャム（タイ）", "SIA", [97.5, 105.6, 20.4, 6.2], 10, 1, 0, { steel: 2, rubber: 8 }],
+  ["sea_tonkin", "トンキン・ハノイ", "FRA", [102.2, 109.5, 23.2, 16.0], 2, 0, 0, { oil: 1, steel: 2, aluminum: 1, rubber: 4 }],
+  ["sea_cochin", "コーチシナ・サイゴン", "FRA", [103.5, 109.5, 16.0, 8.5], 3, 0, 1, { oil: 1, steel: 2, aluminum: 1, rubber: 12 }],
+  ["sea_burma", "ビルマ", "ENG", [92.2, 101.2, 28.0, 10.0], 3, 0, 0, { oil: 4, steel: 2, aluminum: 1, rubber: 4 }],
+  ["sea_malaya", "マレー・シンガポール", "ENG", [99.5, 104.5, 6.8, 0.8], 7, 0, 2, { oil: 2, steel: 2, aluminum: 3, rubber: 20 }],
+  ["sea_sumatra", "スマトラ・パレンバン", "HOL", [95.2, 106.2, 5.8, -6.0], 3, 0, 0, { oil: 16, aluminum: 1, rubber: 16 }],
+  ["sea_java", "ジャワ・バタビア", "HOL", [105.2, 116.0, -5.8, -8.8], 5, 1, 1, { oil: 2, steel: 2, rubber: 6 }],
+  ["sea_borneo_n", "ボルネオ北部（英）", "ENG", [109.5, 119.2, 7.2, 1.2], 1, 0, 0, { oil: 4, rubber: 4 }],
+  ["sea_borneo_s", "ボルネオ南部（蘭）", "HOL", [109.0, 119.0, 1.5, -4.2], 1, 0, 0, { oil: 6, rubber: 4 }],
+  ["sea_celebes", "セレベス・モルッカ", "HOL", [118.5, 131.0, 2.5, -5.6], 1, 0, 0, { aluminum: 1, rubber: 2 }],
+  ["sea_wng", "西ニューギニア", "HOL", [131.0, 141.0, -0.5, -9.0], 0, 0, 0, {}],
+  ["in_west", "インド西部・ボンベイ", "ENG", [66.0, 78.0, 35.0, 8.0], 13, 1, 1, { oil: 1, steel: 6, aluminum: 4, rubber: 4 }],
+  ["in_east", "インド東部・カルカッタ", "ENG", [78.0, 92.2, 28.0, 16.0], 9, 1, 0, { oil: 1, steel: 4, aluminum: 2, rubber: 4 }],
+  ["au_west", "オーストラリア西部・北部", "AST", [113.0, 138.0, -11.0, -35.5], 8, 0, 1, { steel: 6, aluminum: 4 }],
+  ["au_east", "オーストラリア東部・シドニー", "AST", [138.0, 154.0, -10.5, -39.5], 14, 2, 1, { steel: 6, aluminum: 2 }],
+  ["nz_main", "ニュージーランド", "NZL", [166.0, 179.0, -34.0, -47.5], 10, 1, 1, { steel: 4, aluminum: 2 }],
+  ["sov_nw", "レニングラード・カレリア", "SOV", [28.0, 44.0, 70.0, 57.5], 10, 1, 1, { steel: 4 }],
+  ["sov_msk", "モスクワ・中央ロシア", "SOV", [28.0, 46.0, 57.5, 50.5], 18, 3, 0, { steel: 6, aluminum: 2 }],
+  ["sov_ukr", "ウクライナ・キエフ", "SOV", [23.5, 42.0, 50.5, 44.5], 14, 2, 1, { oil: 2, steel: 6, aluminum: 2 }],
+  ["sov_cau", "カフカス・バクー", "SOV", [38.0, 52.0, 46.0, 38.5], 6, 1, 0, { oil: 18, steel: 2, aluminum: 1 }],
+  ["sov_ura", "ウラル工業地帯", "SOV", [46.0, 68.0, 72.0, 49.0], 14, 2, 0, { oil: 3, steel: 6, aluminum: 3 }],
+  ["sov_cas", "カザフ・中央アジア", "SOV", [52.0, 86.0, 50.0, 36.0], 4, 0, 0, { oil: 2, steel: 2, aluminum: 1 }],
+  ["sov_sib_w", "西シベリア（広域）", "SOV", [68.0, 105.0, 75.0, 49.0], 5, 1, 0, { oil: 1, steel: 2 }],
+  ["sov_sib_e", "東シベリア・モンゴル方面（広域）", "SOV", [105.0, 134.0, 75.0, 43.0], 3, 0, 0, { oil: 1, steel: 1, aluminum: 1 }],
+  ["sov_fe", "極東・沿海州・カムチャツカ", "SOV", [134.0, 179.0, 72.0, 42.2], 5, 0, 1, { oil: 1, steel: 1, aluminum: 1 }],
+  ["eu_ire", "アイルランド", "IRE", [-10.6, -5.8, 55.4, 51.4], 12, 1, 1, { steel: 2 }],
+  ["eu_uk_n", "スコットランド・北部", "ENG", [-6.5, -1.0, 58.8, 53.5], 18, 2, 3, { oil: 3, steel: 5, aluminum: 2 }],
+  ["eu_uk_s", "イングランド・ロンドン", "ENG", [-5.6, 1.8, 53.5, 50.0], 37, 3, 4, { oil: 5, steel: 7, aluminum: 4 }],
+  ["eu_fra_n", "フランス北部・パリ", "FRA", [-4.8, 4.5, 51.0, 46.8], 34, 4, 2, { oil: 1, steel: 11, aluminum: 6 }],
+  ["eu_fra_s", "フランス南部・マルセイユ", "FRA", [-1.8, 7.6, 46.8, 42.4], 21, 2, 2, { oil: 1, steel: 5, aluminum: 10 }],
+  ["eu_spr_n", "スペイン北部・マドリード", "SPR", [-9.2, 3.2, 43.8, 39.8], 13, 1, 1, { steel: 8, aluminum: 2 }],
+  ["eu_spr_s", "スペイン南部・アンダルシア", "SPR", [-7.5, 0.8, 39.8, 36.0], 9, 1, 1, { steel: 4, aluminum: 2 }],
+  ["eu_por", "ポルトガル", "POR", [-9.5, -6.2, 42.1, 36.9], 12, 1, 1, { steel: 4, aluminum: 2, rubber: 2 }],
+  ["eu_hol", "オランダ本土", "HOL", [3.3, 7.2, 53.6, 51.3], 14, 1, 2, { steel: 2, aluminum: 2 }],
+  ["eu_bel", "ベルギー・ルクセンブルク", "BEL", [2.5, 6.5, 51.5, 49.4], 26, 3, 1, { steel: 16, aluminum: 2 }],
+  ["eu_swi", "スイス", "SWI", [5.9, 10.5, 47.8, 45.8], 18, 2, 0, { steel: 4, aluminum: 8 }],
+  ["eu_den", "デンマーク", "DEN", [8.0, 12.8, 57.8, 54.5], 16, 1, 2, { steel: 4, aluminum: 2 }],
+  ["eu_ger_w", "ドイツ西部・ルール工業地帯", "GER", [5.9, 10.5, 54.8, 47.5], 35, 4, 2, { oil: 2, steel: 18, aluminum: 8 }],
+  ["eu_ger_e", "ドイツ東部・ベルリン", "GER", [10.5, 16.5, 54.8, 48.5], 30, 4, 2, { oil: 2, steel: 10, aluminum: 8 }],
+  ["eu_aus", "オーストリア", "AUS", [9.5, 17.1, 49.0, 46.4], 18, 2, 0, { oil: 2, steel: 8, aluminum: 4 }],
+  ["eu_ita_n", "イタリア北部・ミラノ", "ITA", [6.6, 13.8, 47.0, 43.2], 24, 3, 2, { steel: 8, aluminum: 6 }],
+  ["eu_ita_s", "イタリア中南部・ローマ", "ITA", [11.5, 18.5, 43.2, 36.6], 14, 1, 3, { steel: 4, aluminum: 4 }],
+  ["eu_nor", "ノルウェー", "NOR", [4.5, 16.0, 71.0, 58.0], 14, 1, 2, { steel: 8, aluminum: 12 }],
+  ["eu_swe", "スウェーデン", "SWE", [11.0, 24.0, 69.0, 55.3], 22, 2, 2, { steel: 24, aluminum: 4 }],
+  ["eu_fin", "フィンランド", "FIN", [20.5, 32.5, 70.0, 59.8], 14, 1, 1, { steel: 6, aluminum: 2 }],
+  ["eu_bal", "バルト三国", "LIT", [21.0, 28.2, 59.7, 53.9], 26, 3, 0, { oil: 2, steel: 6 }],
+  ["eu_pol_w", "ポーランド西部・ワルシャワ", "POL", [15.5, 22.0, 54.8, 49.2], 16, 2, 1, { oil: 1, steel: 10, aluminum: 2 }],
+  ["eu_pol_e", "ポーランド東部", "POL", [22.0, 27.5, 55.5, 48.5], 10, 1, 0, { oil: 3, steel: 4 }],
+  ["eu_cze", "チェコスロバキア", "CZE", [12.1, 22.5, 51.0, 47.8], 28, 4, 0, { steel: 14, aluminum: 4 }],
+  ["eu_hun", "ハンガリー", "HUN", [16.1, 22.9, 48.6, 45.7], 16, 2, 0, { oil: 2, steel: 6, aluminum: 12 }],
+  ["eu_rom", "ルーマニア・プロイェシュティ油田", "ROM", [20.3, 29.7, 48.3, 43.6], 18, 2, 1, { oil: 20, steel: 6, aluminum: 2 }],
+  ["eu_yug", "ユーゴスラビア", "YUG", [13.5, 23.0, 46.9, 40.8], 16, 1, 1, { steel: 8, aluminum: 8 }],
+  ["eu_bul", "ブルガリア", "BUL", [22.3, 28.6, 44.2, 41.2], 12, 1, 0, { steel: 4, aluminum: 2 }],
+  ["eu_gre", "ギリシャ・アルバニア", "GRE", [19.3, 26.6, 42.6, 35.0], 18, 1, 1, { oil: 4, steel: 4, aluminum: 6 }],
+  ["me_tur", "トルコ共和国", "TUR", [26.0, 44.8, 42.1, 36.0], 16, 1, 1, { oil: 2, steel: 8, aluminum: 4 }],
+  ["me_iraq", "イラク・シリア方面", "IRQ", [35.5, 48.6, 37.4, 29.1], 10, 1, 0, { oil: 16 }],
+  ["me_iran", "イラン（ペルシア）", "PER", [44.0, 63.3, 39.8, 25.1], 12, 1, 0, { oil: 20, steel: 2 }],
+  ["me_saudi", "サウジアラビア", "SAU", [34.5, 55.7, 32.2, 16.4], 8, 0, 0, { oil: 16 }],
+  ["af_egypt", "エジプト・スエズ運河", "EGY", [25.0, 35.9, 31.7, 22.0], 12, 1, 1, { oil: 4, steel: 2 }],
+  ["af_libya", "イタリア領リビア", "ITA", [9.4, 25.2, 33.2, 19.5], 4, 0, 0, { oil: 2 }],
+  ["af_frw", "仏領北アフリカ・西アフリカ（広域）", "FRA", [-17.5, 16.0, 37.3, 4.0], 5, 0, 0, { steel: 4, aluminum: 2 }],
+  ["af_liberia", "リベリア", "LIB", [-11.5, -7.3, 8.6, 4.3], 5, 0, 0, { steel: 2, rubber: 8 }],
+  ["af_congo", "ベルギー領コンゴ・赤道アフリカ", "BEL", [12.0, 31.3, 5.4, -13.5], 4, 0, 0, { steel: 4, aluminum: 2, rubber: 8 }],
+  ["af_eth", "エチオピア・東アフリカ", "ETH", [33.0, 51.4, 18.0, -4.5], 6, 0, 0, { steel: 2, rubber: 2 }],
+  ["af_saf", "南アフリカ連邦・ローデシア", "SAF", [16.4, 35.5, -15.0, -34.9], 18, 2, 1, { steel: 14, aluminum: 4 }],
+  ["us_alaska", "アラスカ", "USA", [-168.0, -130.0, 71.0, 54.0], 4, 0, 0, { oil: 4, steel: 2 }],
+  ["ca_west", "カナダ西部（広域）", "CAN", [-141.0, -95.0, 70.0, 49.0], 10, 1, 1, { oil: 3, steel: 6, aluminum: 6 }],
+  ["ca_east", "カナダ東部・オタワ（広域）", "CAN", [-95.0, -55.0, 65.0, 42.0], 18, 2, 1, { oil: 1, steel: 10, aluminum: 12 }],
+  ["us_west", "アメリカ西海岸・カリフォルニア", "USA", [-125.0, -112.0, 49.0, 32.0], 20, 2, 3, { oil: 12, steel: 6, aluminum: 8, rubber: 1 }],
+  ["us_mid", "アメリカ中西部・五大湖", "USA", [-112.0, -82.0, 49.0, 37.0], 28, 4, 0, { oil: 6, steel: 19, aluminum: 10, rubber: 1 }],
+  ["us_texas", "テキサス・メキシコ湾岸", "USA", [-112.0, -86.0, 37.0, 25.5], 12, 1, 1, { oil: 20, steel: 4, aluminum: 4, rubber: 1 }],
+  ["us_east", "アメリカ東海岸・ワシントン", "USA", [-86.0, -66.5, 47.5, 24.5], 41, 3, 2, { oil: 4, steel: 12, aluminum: 6, rubber: 1 }],
+  ["mx_main", "メキシコ・中米", "MEX", [-117.0, -77.0, 32.5, 7.5], 16, 1, 1, { oil: 16, steel: 6, aluminum: 2, rubber: 2 }],
+  ["sa_col", "コロンビア・ベネズエラ", "VEN", [-79.0, -59.8, 12.5, -4.2], 24, 2, 0, { oil: 36, steel: 8, rubber: 4 }],
+  ["sa_pru", "ペルー・ボリビア", "PRU", [-81.3, -57.5, 0.0, -22.9], 20, 1, 1, { oil: 10, steel: 16, aluminum: 4, rubber: 6 }],
+  ["sa_chl", "チリ", "CHL", [-75.6, -66.4, -17.5, -55.9], 15, 1, 1, { steel: 16, aluminum: 4 }],
+  ["sa_bra_n", "ブラジル北部・アマゾン（広域）", "BRA", [-73.9, -34.8, 5.2, -14.0], 6, 0, 0, { oil: 1, steel: 4, aluminum: 2, rubber: 14 }],
+  ["sa_bra_s", "ブラジル南部・リオ（広域）", "BRA", [-57.6, -38.0, -14.0, -33.7], 14, 1, 1, { oil: 1, steel: 8, aluminum: 2, rubber: 2 }],
+  ["sa_arg", "アルゼンチン（広域）", "ARG", [-73.5, -53.6, -21.8, -55.1], 18, 1, 1, { oil: 6, steel: 6, aluminum: 2 }],
+  ["ph_luzon", "ルソン・マニラ", "USA", [121.0, 15.2], 3, 0, 1, { oil: 1, steel: 1, aluminum: 1, rubber: 2 }, true],
+  ["ph_mindanao", "ミンダナオ", "USA", [125.5, 7.5], 2, 0, 0, { oil: 1, steel: 1, aluminum: 1, rubber: 2 }, true],
+  ["pac_iwo", "小笠原・硫黄島", "JAP", [141.3, 24.8], 0, 0, 0, {}, true],
+  ["pac_saipan", "サイパン・マリアナ", "JAP", [145.7, 15.2], 0, 0, 0, {}, true],
+  ["pac_guam", "グアム", "USA", [144.8, 13.4], 0, 0, 0, {}, true],
+  ["pac_palau", "パラオ", "JAP", [134.5, 7.5], 0, 0, 0, {}, true],
+  ["pac_truk", "トラック諸島", "JAP", [151.8, 7.4], 0, 0, 0, {}, true],
+  ["pac_marshall", "マーシャル・クェゼリン", "JAP", [167.5, 8.7], 0, 0, 0, {}, true],
+  ["pac_wake", "ウェーク島", "USA", [166.6, 19.3], 0, 0, 0, {}, true],
+  ["pac_midway", "ミッドウェー", "USA", [-177.4, 28.2], 0, 0, 0, {}, true],
+  ["pac_hawaii", "ハワイ・真珠湾", "USA", [-157.8, 21.3], 4, 1, 2, { oil: 2 }, true],
+  ["pac_rabaul", "ラバウル", "AST", [152.2, -4.2], 0, 0, 0, {}, true],
+  ["pac_guadal", "ガダルカナル", "ENG", [160.2, -9.6], 0, 0, 0, {}, true],
+  ["pac_moresby", "ポートモレスビー", "AST", [147.2, -9.4], 0, 0, 0, {}, true],
+  ["sa_cub", "キューバ", "CUB", [-79.5, 22.0], 11, 1, 0, { steel: 6, aluminum: 2 }, true]
+];
+const SEA_LANES = [
+  ["jp_kyushu", "jp_korea_s"], ["jp_kyushu", "jp_taiwan"], ["jp_kanto", "pac_iwo"],
+  ["pac_iwo", "pac_saipan"], ["pac_saipan", "pac_guam"], ["pac_saipan", "pac_truk"],
+  ["pac_guam", "ph_luzon"], ["pac_guam", "pac_palau"], ["ph_luzon", "jp_taiwan"],
+  ["ph_luzon", "sea_cochin"], ["ph_luzon", "ph_mindanao"], ["ph_mindanao", "pac_palau"],
+  ["ph_mindanao", "sea_borneo_n"], ["ph_mindanao", "sea_celebes"], ["pac_palau", "pac_truk"],
+  ["pac_truk", "pac_marshall"], ["pac_truk", "pac_rabaul"], ["pac_marshall", "pac_wake"],
+  ["pac_wake", "pac_midway"], ["pac_midway", "pac_hawaii"], ["pac_hawaii", "us_west"],
+  ["pac_rabaul", "pac_guadal"], ["pac_rabaul", "pac_moresby"], ["pac_moresby", "sea_wng"],
+  ["pac_moresby", "au_east"], ["sea_java", "sea_sumatra"], ["sea_sumatra", "sea_malaya"],
+  ["sea_malaya", "sea_borneo_s"], ["sea_borneo_s", "sea_java"], ["sea_celebes", "sea_wng"],
+  ["sea_wng", "au_west"], ["eu_uk_s", "eu_fra_n"], ["eu_uk_n", "eu_nor"],
+  ["eu_uk_n", "eu_ire"], ["eu_den", "eu_swe"], ["eu_ita_s", "af_libya"],
+  ["eu_fra_s", "af_frw"], ["us_east", "sa_cub"], ["mx_main", "sa_cub"],
+  ["sa_cub", "sa_col"], ["jp_karafuto", "us_alaska"]
+];
+
+function buildInitialProvinces() {
+  const map = {};
+  const boxes = {};
+
+  REAL_SCALE_PROVINCES.forEach(item => {
+    const [id, name, owner, coords, ind, mil, dock, res, isIsland] = item;
+    if (isIsland) {
+      const pt = pointFromLonLat(coords[0], coords[1]);
+      map[id] = {
+        name, owner, core: owner, kind: "island",
+        lon: coords[0], lat: coords[1], cx: pt.cx, cy: pt.cy, pts: pt.pts,
+        ind, mil, dock,
+        res: Object.assign({ oil: 0, steel: 0, aluminum: 0, rubber: 0 }, res),
+        adj: []
+      };
+    } else {
+      boxes[id] = coords;
+      map[id] = {
+        name, owner, core: owner,
+        pts: rectFromLonLat(coords[0], coords[1], coords[2], coords[3]),
+        ind, mil, dock,
+        res: Object.assign({ oil: 0, steel: 0, aluminum: 0, rubber: 0 }, res),
+        adj: []
+      };
+    }
+  });
+
+  const landIds = Object.keys(boxes);
+  for (let i = 0; i < landIds.length; i++) {
+    for (let j = i + 1; j < landIds.length; j++) {
+      const aId = landIds[i], bId = landIds[j];
+      const a = boxes[aId], b = boxes[bId];
+      const xOverlap = Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
+      const yOverlap = Math.min(a[2], b[2]) - Math.max(a[3], b[3]);
+      if ((xOverlap >= -0.6 && yOverlap > 0.4) || (yOverlap >= -0.6 && xOverlap > 0.4)) {
+        map[aId].adj.push(bId);
+        map[bId].adj.push(aId);
+      }
+    }
+  }
+
+  SEA_LANES.forEach(([a, b]) => {
+    if (map[a] && map[b]) {
+      if (!map[a].adj.includes(b)) map[a].adj.push(b);
+      if (!map[b].adj.includes(a)) map[b].adj.push(a);
+    }
+  });
+
+  return map;
+}
 
 const MAX_ACTIVE_BATTLES = 3;
 
 function getWarState() {
-  if (!gameState.provinces) {
-    gameState.provinces = JSON.parse(JSON.stringify(initialProvinces));
-  }
+  if (!gameState.provinces) gameState.provinces = buildInitialProvinces();
   if (!gameState.wars) gameState.wars = [];
   if (!Array.isArray(gameState.activeBattles)) {
     gameState.activeBattles = gameState.activeBattle ? [gameState.activeBattle] : [];
@@ -2435,7 +2507,7 @@ function setAttackTarget(provId) {
     return;
   }
   if (st.activeBattles.length >= MAX_ACTIVE_BATTLES) {
-    addLog("⚠️ 同時作戦は最大" + MAX_ACTIVE_BATTLES + "正面までです。いずれかを完了または中止してください。");
+    addLog("⚠️ 同時作戦は最大" + MAX_ACTIVE_BATTLES + "正面までです。");
     return;
   }
   const canReach = prov.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
@@ -2445,7 +2517,7 @@ function setAttackTarget(provId) {
   }
   st.activeBattles.push({ targetProvId: provId, progress: 0 });
   st.activeBattle = st.activeBattles[0] || null;
-  addLog("🚩 【作戦開始】「" + prov.name + "」への攻略作戦を開始（" + st.activeBattles.length + "/" + MAX_ACTIVE_BATTLES + "正面）。");
+  addLog("🚩 【作戦開始】「" + prov.name + "」への攻略作戦を開始。");
   renderWorld1936Map();
 }
 
@@ -2515,112 +2587,50 @@ function updateWarProgress() {
   if (gameState.selectedPage === "map") renderWorld1936Map();
 }
 
-
 const _origNextDay = nextDay;
 nextDay = function() {
-  _origNextDay();
-  updateWarProgress();
-  updateUI();
-};
-
 const world1936Style = document.createElement("style");
-world1936Style.textContent = "#world-map { width: 100%; background: #0f2233; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); } .map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #132c42; } .map-viewport:active { cursor: grabbing; } .map-canvas { position: relative; width: 100%; transform-origin: 0 0; transition: transform 0.1s ease-out; } .world-svg { width: 100%; height: auto; display: block; user-select: none; } .prov-poly { stroke: #101820; stroke-width: 1.2; cursor: pointer; transition: filter 0.15s, stroke-width 0.15s; } .prov-poly:hover { filter: brightness(1.25); stroke: #fff; stroke-width: 2; } .prov-poly.selected { stroke: #ffd166; stroke-width: 3; filter: brightness(1.2); } .prov-poly.battle { stroke: #ffbe0b; stroke-width: 3.5; } .map-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); } #world1936-info { background: #192632; color: #e5edf4; padding: 14px; border-top: 1px solid var(--border); }";
+world1936Style.textContent = "#world-map { width: 100%; background: #0d2133; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); } .map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #10283d; touch-action: none; } .map-viewport:active { cursor: grabbing; } .map-canvas { position: relative; width: 100%; transform-origin: 0 0; } .world-svg { width: 100%; height: auto; display: block; user-select: none; } .prov-poly { stroke: rgba(15, 25, 35, 0.65); stroke-width: 0.7; cursor: pointer; transition: fill-opacity 0.15s; } .prov-poly:hover { fill-opacity: 0.65 !important; stroke: #ffffff; stroke-width: 1.4; } .prov-poly.selected { stroke: #ffd166; stroke-width: 2.2; fill-opacity: 0.55 !important; } .prov-poly.battle { stroke: #ff4d6d; stroke-width: 2.6; fill-opacity: 0.6 !important; } .map-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); } #world1936-info { background: #192632; color: #e5edf4; padding: 14px; border-top: 1px solid var(--border); }";
 document.head.appendChild(world1936Style);
 
 let mapScale = 1, mapX = 0, mapY = 0, selectedProvId = "jp_kanto", currentWorldFilter = "all";
-let worldLandPathD = null;
-let worldCoastPromise = null;
-
-function lonLatToSvg(lon, lat) {
-  const x = ((lon + 180) / 360) * 1000;
-  const y = ((82 - lat) / 142) * 470;
-  return [Number(x.toFixed(1)), Number(y.toFixed(1))];
-}
-function rectFromLonLat(west, east, north, south) {
-  const [x1, y1] = lonLatToSvg(west, north);
-  const [x2, y2] = lonLatToSvg(east, south);
-  return `${x1},${y1} ${x2},${y1} ${x2},${y2} ${x1},${y2}`;
-}
-
-function pointFromLonLat(lon, lat) {
-  const [cx, cy] = lonLatToSvg(lon, lat);
-  return { cx, cy, pts: `${cx - 6},${cy - 6} ${cx + 6},${cy - 6} ${cx + 6},${cy + 6} ${cx - 6},${cy + 6}` };
-}
-
-const geoBounds = {
-  jp_hokkaido: [139.5, 145.8, 45.6, 41.4],
-  jp_tohoku:   [139.0, 142.2, 41.4, 37.0],
-  jp_kanto:    [138.3, 141.0, 37.0, 34.8],
-  jp_chukan:   [134.2, 138.3, 37.2, 33.4],
-  jp_kyushu:   [129.4, 134.2, 34.4, 30.8],
-  jp_karafuto: [141.5, 145.2, 50.0, 45.8],
-  jp_korea_n:  [124.2, 130.8, 42.5, 38.0],
-  jp_korea_s:  [125.8, 129.6, 38.0, 34.2],
-  jp_taiwan:   [119.8, 122.2, 25.4, 21.8],
-  jp_manchuria:[118.0, 134.5, 51.5, 40.0]
-};
-
-const islandCoords = {
-  ph_luzon:    [121.0, 15.2],
-  ph_mindanao: [125.5, 7.5],
-  pac_iwo:     [141.3, 24.8],
-  pac_saipan:  [145.7, 15.2],
-  pac_guam:    [144.8, 13.4],
-  pac_palau:   [134.5, 7.5],
-  pac_truk:    [151.8, 7.4],
-  pac_marshall:[167.5, 8.7],
-  pac_midway:  [-177.4, 28.2],
-  pac_hawaii:  [-157.8, 21.3]
-};
-
-function applyGeoProjection(provinces) {
-  for (const [id, b] of Object.entries(geoBounds)) {
-    if (provinces[id]) provinces[id].pts = rectFromLonLat(b[0], b[1], b[2], b[3]);
-  }
-  for (const [id, [lon, lat]] of Object.entries(islandCoords)) {
-    if (provinces[id]) {
-      provinces[id].lon = lon;
-      provinces[id].lat = lat;
-      Object.assign(provinces[id], pointFromLonLat(lon, lat));
-    }
-  }
-}
+let worldLandPathD = null, worldCountryShapes = null, worldCoastPromise = null;
 
 function ringToPath(ring) {
-  let d = "";
-  let prevLon = null;
+  let d = "", prevLon = ring[0][0], adjLon = prevLon;
   for (let i = 0; i < ring.length; i++) {
-    const [lon, lat] = ring[i];
-    const [x, y] = lonLatToSvg(lon, lat);
-    const wrapped = prevLon !== null && Math.abs(lon - prevLon) > 180;
-    d += (i === 0 || wrapped ? "M" : "L") + x + "," + y;
+    const lon = ring[i][0], lat = ring[i][1];
+    let diff = lon - prevLon;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    adjLon += diff;
     prevLon = lon;
+    const [x, y] = lonLatToSvg(adjLon, lat);
+    d += (i === 0 ? "M" : "L") + x + "," + y;
   }
   return d + "Z";
 }
 
 function ensureWorldCoastline() {
-  if (worldLandPathD || worldCoastPromise || typeof topojson === "undefined") {
-    return worldCoastPromise;
-  }
-  const atlasUrl = "https://" + "cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
+  if (worldCountryShapes || worldCoastPromise || typeof topojson === "undefined") return worldCoastPromise;
+  const atlasUrl = "https://jsdelivr.net";
   worldCoastPromise = fetch(atlasUrl)
     .then(r => r.json())
     .then(topo => {
       const land = topojson.feature(topo, topo.objects.land);
-      const geoms = land.type === "FeatureCollection"
-        ? land.features.map(f => f.geometry)
-        : [land.geometry || land];
-      const parts = [];
-      geoms.forEach(g => {
-        if (!g) return;
-        if (g.type === "Polygon") {
-          g.coordinates.forEach(ring => parts.push(ringToPath(ring)));
-        } else if (g.type === "MultiPolygon") {
-          g.coordinates.forEach(poly => poly.forEach(ring => parts.push(ringToPath(ring))));
-        }
+      const geoms = land.type === "FeatureCollection" ? land.features.map(f => f.geometry) : [land.geometry];
+      worldLandPathD = geoms.flatMap(g =>
+        g.type === "Polygon" ? g.coordinates.map(ringToPath) :
+        g.type === "MultiPolygon" ? g.coordinates.flatMap(p => p.map(ringToPath)) : []
+      ).join(" ");
+
+      const fc = topojson.feature(topo, topo.objects.countries);
+      worldCountryShapes = fc.features.map(f => {
+        const g = f.geometry;
+        const rings = g.type === "Polygon" ? g.coordinates :
+          g.type === "MultiPolygon" ? g.coordinates.flatMap(p => p) : [];
+        return { iso: String(f.id || "").padStart(3, "0"), d: rings.map(ringToPath).join(" ") };
       });
-      worldLandPathD = parts.join(" ");
       if (gameState.selectedPage === "map") renderWorld1936Map();
     })
     .catch(() => {});
@@ -2628,7 +2638,7 @@ function ensureWorldCoastline() {
 }
 
 function getProvCenter(p) {
-  if (typeof p.cx === "number" && typeof p.cy === "number") return [p.cx, p.cy];
+  if (typeof p.lon === "number" && typeof p.lat === "number") return lonLatToSvg(p.lon, p.lat);
   const pairs = (p.pts || "").trim().split(/\s+/).filter(Boolean).map(s => s.split(",").map(Number));
   if (!pairs.length) return;
   const sum = pairs.reduce((acc, [x, y]) => [acc[0] + x, acc[1] + y], [0, 0]);
@@ -2647,21 +2657,21 @@ function renderWorld1936Map() {
       const bp = st.provinces[b.targetProvId];
       if (!bp) return "";
       const pct = Math.min(100, Math.floor(b.progress));
-      return '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
-        '<span>🔥 <strong>' + bp.name + '</strong> ' + pct + '%</span>' +
-        '<div style="width:110px; background:#101820; height:7px; border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; background:#ffbe0b; height:100%;"></div></div>' +
-        '<button class="action secondary" style="padding:2px 6px; font-size:11px;" onclick="cancelAttackTarget(\'' + b.targetProvId + '\')">中止</button>' +
-      '</div>';
+      return '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span>🔥 <strong>' + bp.name + '</strong> ' + pct + '%</span><div style="width:110px; background:#101820; height:7px; border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; background:#ffbe0b; height:100%;"></div></div><button class="action secondary" style="padding:2px 6px; font-size:11px;" onclick="cancelAttackTarget(\'' + b.targetProvId + '\')">中止</button></div>';
     }).join("");
-    battleBanner = '<div style="background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-      '<span>作戦正面 <strong>' + st.activeBattles.length + '/' + MAX_ACTIVE_BATTLES + '</strong>（総戦力 ' + getTotalMilitaryPower() + '）</span>' +
-      '<div style="display:flex; flex-direction:column; gap:5px;">' + items + '</div>' +
-    '</div>';
+    battleBanner = '<div style="background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span>作戦正面 <strong>' + st.activeBattles.length + '/' + MAX_ACTIVE_BATTLES + '</strong>（総戦力 ' + getTotalMilitaryPower() + '）</span><div style="display:flex; flex-direction:column; gap:5px;">' + items + '</div></div>';
   }
 
-  let landPolysSvg = "";
-  let islandNodesSvg = "";
-  let seaRoutesSvg = "";
+  let baseCountriesSvg = "";
+  if (worldCountryShapes) {
+    baseCountriesSvg = worldCountryShapes.map(s => {
+      const code = ISO_1936_MAP[s.iso];
+      const fill = code && countries[code] ? countries[code].color : "#243544";
+      return '<path d="' + s.d + '" fill="' + fill + '" opacity="0.88" stroke="#0d1822" stroke-width="0.65" pointer-events="none" />';
+    }).join("");
+  }
+
+  let landPolysSvg = "", islandNodesSvg = "", seaRoutesSvg = "";
   const drawnLinks = new Set();
 
   for (const [id, p] of Object.entries(st.provinces)) {
@@ -2672,16 +2682,12 @@ function renderWorld1936Map() {
 
     if (p.kind === "island") {
       const [cx, cy] = getProvCenter(p);
-      const ring = isBattle ? "#ffbe0b" : isSelected ? "#ffd166" : "#0b151e";
-      const ringW = isBattle || isSelected ? 2.4 : 1.2;
-      islandNodesSvg +=
-        '<g style="cursor:pointer;" onclick="selectProvince(\'' + id + '\')">' +
-          '<circle cx="' + cx + '" cy="' + cy + '" r="11" fill="transparent" />' +
-          '<circle cx="' + cx + '" cy="' + cy + '" r="4.6" fill="' + ownerColor + '" stroke="' + ring + '" stroke-width="' + ringW + '" />' +
-          (isOccupied ? '<circle cx="' + cx + '" cy="' + cy + '" r="2.1" fill="#ffd166" pointer-events="none" />' : '') +
-        '</g>';
+      const ring = isBattle ? "#ff4d6d" : isSelected ? "#ffd166" : "#0b151e";
+      const ringW = isBattle || isSelected ? 2.2 : 1.1;
+      islandNodesSvg += '<g style="cursor:pointer;" onclick="selectProvince(\'' + id + '\')"><circle cx="' + cx + '" cy="' + cy + '" r="10" fill="transparent" /><circle cx="' + cx + '" cy="' + cy + '" r="4.2" fill="' + ownerColor + '" stroke="' + ring + '" stroke-width="' + ringW + '" />' + (isOccupied ? '<circle cx="' + cx + '" cy="' + cy + '" r="2.0" fill="#ffd166" pointer-events="none" />' : '') + '</g>';
     } else {
-      landPolysSvg += '<polygon class="prov-poly ' + (isSelected ? 'selected' : '') + ' ' + (isBattle ? 'battle' : '') + '" points="' + p.pts + '" fill="' + ownerColor + '" style="stroke:rgba(16,24,32,0.55); stroke-width:0.9;" onclick="selectProvince(\'' + id + '\')" />';
+      const fillOp = isOccupied ? "0.78" : (isSelected || isBattle) ? "0.45" : "0.14";
+      landPolysSvg += '<polygon class="prov-poly ' + (isSelected ? 'selected' : '') + ' ' + (isBattle ? 'battle' : '') + '" points="' + p.pts + '" fill="' + ownerColor + '" fill-opacity="' + fillOp + '" onclick="selectProvince(\'' + id + '\')" />';
       if (isOccupied) {
         landPolysSvg += '<polygon points="' + p.pts + '" fill="url(#occupiedHatch)" pointer-events="none" />';
       }
@@ -2699,203 +2705,26 @@ function renderWorld1936Map() {
       if (Math.abs(x1 - x2) > 500) {
         const edge1 = x1 > 500 ? 1000 : 0;
         const edge2 = x2 > 500 ? 1000 : 0;
-        seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + edge1 + '" y2="' + y1 + '" />';
-        seaRoutesSvg += '<line x1="' + x2 + '" y1="' + y2 + '" x2="' + edge2 + '" y2="' + y2 + '" />';
+        seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + edge1 + '" y2="' + y1 + '" /><line x1="' + x2 + '" y1="' + y2 + '" x2="' + edge2 + '" y2="' + y2 + '" />';
       } else {
         seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" />';
       }
     });
   }
 
-  const clipAttr = worldLandPathD ? ' clip-path="url(#landMask)"' : "";
-  const landClipDef = worldLandPathD ? '<clipPath id="landMask"><path d="' + worldLandPathD + '" /></clipPath>' : "";
-  const landBaseSvg = worldLandPathD ? '<path d="' + worldLandPathD + '" fill="#243544" stroke="#0d1822" stroke-width="0.9" pointer-events="none" />' : "";
-  const coastLineSvg = worldLandPathD ? '<path d="' + worldLandPathD + '" fill="none" stroke="#0b151e" stroke-width="1.1" pointer-events="none" />' : "";
-
-  container.innerHTML =
-    '<div class="map-toolbar">' +
-      '<span class="muted">🗺️ 領土・島ノードをタップして詳細・外交・進軍（斜線＝占領地 / 点線＝海路）</span>' +
-      '<div>' +
-        '<button class="action secondary" style="padding:4px 8px;" onclick="zoomMap(0.5)">＋ 拡大</button> ' +
-        '<button class="action secondary" style="padding:4px 8px;" onclick="zoomMap(-0.5)">－ 縮小</button> ' +
-        '<button class="action secondary" style="padding:4px 8px;" onclick="resetMap()">リセット</button>' +
-      '</div>' +
-    '</div>' +
-    battleBanner +
-    '<div class="map-viewport" id="mapViewport">' +
-      '<div class="map-canvas" id="mapCanvas" style="transform: translate(' + mapX + 'px, ' + mapY + 'px) scale(' + mapScale + ');">' +
-        '<svg class="world-svg" viewBox="0 0 1000 470">' +
-          '<defs>' +
-            '<radialGradient id="oceanGrad" cx="50%" cy="45%" r="70%">' +
-              '<stop offset="0%" stop-color="#193b57" />' +
-              '<stop offset="100%" stop-color="#0d2133" />' +
-            '</radialGradient>' +
-            '<pattern id="occupiedHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">' +
-              '<line x1="0" y1="0" x2="0" y2="8" stroke="#ffd166" stroke-width="2.5" opacity="0.75" />' +
-            '</pattern>' +
-            landClipDef +
-          '</defs>' +
-          '<rect width="1000" height="470" fill="url(#oceanGrad)" />' +
-          '<g stroke="#214868" stroke-width="0.6" opacity="0.55">' +
-            '<line x1="0" y1="150" x2="1000" y2="150" />' +
-            '<line x1="0" y1="265" x2="1000" y2="265" stroke-dasharray="4,4" />' +
-            '<line x1="0" y1="380" x2="1000" y2="380" />' +
-            '<line x1="250" y1="0" x2="250" y2="470" />' +
-            '<line x1="500" y1="0" x2="500" y2="470" />' +
-            '<line x1="750" y1="0" x2="750" y2="470" />' +
-          '</g>' +
-          landBaseSvg +
-          '<g' + clipAttr + '>' + landPolysSvg + '</g>' +
-          coastLineSvg +
-          '<g stroke="#8ecae6" stroke-width="0.85" stroke-dasharray="3,3" opacity="0.5" pointer-events="none">' + seaRoutesSvg + '</g>' +
-          islandNodesSvg +
-        '</svg>' +
-      '</div>' +
-    '</div>' +
-    '<div id="world1936-info"></div>';
-
-  setupMapDrag();
-  showProvinceDetail(selectedProvId);
-  renderWorldCountriesTable();
-}
-
-function selectProvince(provId) {
-  selectedProvId = provId;
-  renderWorld1936Map();
-}
-
-function showProvinceDetail(provId) {
-  const info = document.getElementById("world1936-info");
-  const st = getWarState();
-  const p = st.provinces[provId] || st.provinces.jp_kanto;
-  if (!info || !p) return;
-
-  const owner = countries[p.owner];
-  const core = countries[p.core];
-  const isOccupied = p.owner !== p.core;
-  const isAtWar = st.wars.includes(p.owner);
-  const canReach = p.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
-  const isBattling = st.activeBattles.some(b => b.targetProvId === provId);
-
-  let actionHtml = "";
-  if (p.owner === "JAP") {
-    actionHtml = '<span style="color:#6fd18b; font-weight:bold;">✔ 大日本帝国 支配領土</span>';
-  } else {
-    const dipBtn = '<button class="action" style="padding:5px 9px; font-size:12px;" onclick="improveRelation(\'' + p.owner + '\'); renderWorld1936Map();">関係改善（政治力15）</button>';
-    const warBtn = !isAtWar
-      ? '<button class="action" style="padding:5px 9px; font-size:12px; background:#9b2226; border-color:#e63946;" onclick="declareWar(\'' + p.owner + '\')">⚔️ 宣戦布告（政治力25）</button>'
-      : isBattling
-      ? '<button class="action secondary" style="padding:5px 9px; font-size:12px;" onclick="cancelAttackTarget(\'' + provId + '\')">↩️ 進軍中止</button>'
-
-      : st.activeBattles.length >= MAX_ACTIVE_BATTLES
-      ? '<span class="muted" style="font-size:12px;">⚠️ 同時作戦上限（' + MAX_ACTIVE_BATTLES + '正面）</span>'
-      : canReach
-      ? '<button class="action gold" style="padding:5px 9px; font-size:12px;" onclick="setAttackTarget(\'' + provId + '\')">🚩 この地域へ進軍</button>'
-      : '<span class="muted" style="font-size:12px;">🔒 隣接領土・中継島の確保が必要</span>';
-    actionHtml = '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + dipBtn + warBtn + '</div>';
-  }
-
-  const adjNames = p.adj.map(id => st.provinces[id] ? st.provinces[id].name.split("・")[0] : "").filter(Boolean).join(" / ");
-  const ownerRes = owner ? owner.resources : { oil: 0, steel: 0, aluminum: 0, rubber: 0 };
-
-  info.innerHTML =
-    '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">' +
-      '<div>' +
-        '<div style="display:flex; align-items:center; gap:8px;">' +
-          '<span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:' + (owner ? owner.color : '#555') + '; border:1px solid #fff;"></span>' +
-          '<strong style="font-size:17px; color:var(--gold);">' + (owner ? owner.name : p.owner) + '</strong>' +
-          '<span class="muted">（首都：' + (owner ? owner.capital : "-") + ' ／ 関係値：' + (owner ? owner.relation : 0) + '）</span>' +
-        '</div>' +
-        '<div style="margin-top:6px; font-size:13px;">' +
-          '選択地域：<strong>' + p.name + '</strong> ' +
-          (p.kind === "island" ? '<span style="color:#8ecae6;">[島嶼中継]</span> ' : '') +
-          (isOccupied ? '<span style="color:#ffd166;">【占領地／元：' + (core ? core.name : "") + '】</span>' : '') +
-        '</div>' +
-      '</div>' +
-      '<div>' + actionHtml + '</div>' +
-    '</div>' +
-    '<div style="margin-top:8px; font-size:12px; color:#8ec5fc;">' +
-      'この地域の産出：工業力 +' + p.ind + ' / 軍需 +' + p.mil + ' / 造船 +' + p.dock + ' ｜ 資源：🛢️' + p.res.oil + ' 🔩' + p.res.steel + ' ✈️' + p.res.aluminum + ' 🛞' + p.res.rubber +
-    '</div>' +
-    '<div class="muted" style="font-size:12px; margin-top:3px;">' +
-      (owner ? owner.name : "") + ' 国家全体：工業力 ' + (owner ? owner.industry : 0) + ' ／ 資源 🛢️' + ownerRes.oil + ' 🔩' + ownerRes.steel + ' ✈️' + ownerRes.aluminum + ' 🛞' + ownerRes.rubber + ' ｜ 隣接：' + adjNames +
-    '</div>';
-}
-
-function filterWorldList(region, btn) {
-  currentWorldFilter = region;
-  if (btn) {
-    document.querySelectorAll("#worldRegionFilter button").forEach(b => b.className = "action secondary");
-    btn.className = "action gold";
-  }
-  renderWorldCountriesTable();
-}
-
-function renderWorldCountriesTable() {
-  const el = document.getElementById("worldCountriesTable");
-  if (!el) return;
-  const st = getWarState();
-  const list = Object.entries(countries).filter(([_, c]) => currentWorldFilter === "all" || c.region === currentWorldFilter);
-
-  const rows = list.map(([code, c]) => {
-    const isWar = st.wars.includes(code);
-    const status = code === "JAP" ? '<span style="color:#6fd18b;">プレイヤー</span>'
-      : isWar ? '<span style="color:#ff4d6d; font-weight:bold;">🔥 交戦中</span>'
-      : '<span class="muted">関係値 ' + c.relation + '</span>';
-    return '<tr style="cursor:pointer;" onclick="focusCountryOnMap(\'' + code + '\')">' +
-      '<td><span style="display:inline-block; width:10px; height:10px; background:' + c.color + '; margin-right:6px; border-radius:2px;"></span><strong>' + c.name + '</strong></td>' +
-      '<td>' + c.capital + '</td>' +
-      '<td>' + c.industry + '</td>' +
-      '<td>' + status + '</td>' +
-    '</tr>';
+  const capitals = [
+    ["東京", 139.7, 35.7, true], ["南京", 118.8, 32.0, false], ["新京", 125.3, 43.9, false],
+    ["シンガポール", 103.8, 1.3, false], ["モスクワ", 37.6, 55.8, true], ["ベルリン", 13.4, 52.5, true],
+    ["ロンドン", -0.1, 51.5, true], ["パリ", 2.3, 48.9, true], ["ワシントン", -77.0, 38.9, true]
+  ];
+  const capitalsSvg = capitals.map(([label, lon, lat, isMajor]) => {
+    const [cx, cy] = lonLatToSvg(lon, lat);
+    return '<g pointer-events="none"><circle cx="' + cx + '" cy="' + cy + '" r="' + (isMajor ? 2.4 : 1.8) + '" fill="#ffd166" stroke="#0b151e" stroke-width="0.7" /><text x="' + (cx + 3.5) + '" y="' + (cy + 2.5) + '" fill="#f8f9fa" font-size="7" font-weight="bold" style="text-shadow: 1px 1px 2px #000;">' + label + '</text></g>';
   }).join("");
 
-  el.innerHTML = '<table><tr><th>国家（行タップで地図選択）</th><th>首都</th><th>工業力</th><th>状態</th></tr>' + rows + '</table>';
-}
-
-function focusCountryOnMap(code) {
-  const st = getWarState();
-  const found = Object.entries(st.provinces).find(([_, p]) => p.owner === code)
-    || Object.entries(st.provinces).find(([_, p]) => p.core === code);
-  if (found) {
-    selectedProvId = found[0];
-    renderWorld1936Map();
-    document.getElementById("world-map").scrollIntoView({ behavior: "smooth" });
-  }
-}
-
-function updateMapTransform() {
-  const canvas = document.getElementById("mapCanvas");
-  if (canvas) canvas.style.transform = 'translate(' + mapX + 'px, ' + mapY + 'px) scale(' + mapScale + ')';
-}
-function zoomMap(delta) {
-  mapScale = Math.max(1, Math.min(4, mapScale + delta));
-  if (mapScale === 1) { mapX = 0; mapY = 0; }
-  updateMapTransform();
-}
-function resetMap() {
-  mapScale = 1; mapX = 0; mapY = 0;
-  updateMapTransform();
-}
-function setupMapDrag() {
-  const viewport = document.getElementById("mapViewport");
-  if (!viewport) return;
-  let isDragging = false, startX = 0, startY = 0;
-  viewport.addEventListener("mousedown", (e) => {
-    if (mapScale <= 1) return;
-    isDragging = true; startX = e.clientX - mapX; startY = e.clientY - mapY;
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (!isDragging) return;
-    mapX = e.clientX - startX; mapY = e.clientY - startY; updateMapTransform();
-  });
-  window.addEventListener("mouseup", () => { isDragging = false; });
-}
-
-document.querySelector('[data-page="map"]').addEventListener("click", () => {
-  renderWorld1936Map();
-});
-
+  const clipAttr = worldLandPathD ? ' clip-path="url(#landMask)"' : "";
+  const landClipDef = worldLandPathD ? '<clipPath id="landMask"><path d="' + worldLandPathD + '" /></clipPath>' : "";
+  const coastLineSvg = worldLandPathD ? '<path d="' + worldLandPathD + '" fill="none" stroke="#08121a" stroke-width="1.0" pointer-events="none" />' : "";
 
 // ===================================
 // 12.5 貿易画面・外交画面・資源パネルの描画
@@ -2997,7 +2826,6 @@ function renderDiplomacy() {
   container.innerHTML = '<table><tr><th>国家</th><th>関係値</th><th>貿易状態</th><th>外交工作</th></tr>' + rows + '</table>';
 }
 
-
 // ===================================
 // 13. ゲーム初期化
 // ===================================
@@ -3007,644 +2835,6 @@ function initializeGame() {
   renderResearch();
   updateUI();
 }
-ringToPath = function(ring) {
-  for (let i = 1; i < ring.length; i++) {
-    if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) return "";
-  }
-  let d = "";
-  for (let i = 0; i < ring.length; i++) {
-    const [x, y] = lonLatToSvg(ring[i][0], ring[i][1]);
-    d += (i === 0 ? "M" : "L") + x + "," + y;
-  }
-  return d + "Z";
-};
-
-const _origGetProvCenter = getProvCenter;
-getProvCenter = function(p) {
-  if (typeof p.lon === "number" && typeof p.lat === "number") return lonLatToSvg(p.lon, p.lat);
-  return _origGetProvCenter(p);
-};
-applyGeoProjection(getWarState().provinces);
-ringToPath = function(ring) {
-  let d = "";
-  let prevLon = ring[0][0];
-  let adjLon = prevLon;
-  for (let i = 0; i < ring.length; i++) {
-    const lon = ring[i][0];
-    const lat = ring[i][1];
-    let diff = lon - prevLon;
-    if (diff > 180) diff -= 360;
-    if (diff < -180) diff += 360;
-    adjLon += diff;
-    prevLon = lon;
-    const [x, y] = lonLatToSvg(adjLon, lat);
-    d += (i === 0 ? "M" : "L") + x + "," + y;
-  }
-  return d + "Z";
-};
-Object.assign(geoBounds, {
-  jp_manchuria: [118.0, 134.5, 48.8, 40.0],
-  cn_chahar:    [106.0, 118.0, 44.5, 39.5],
-  cn_hebei:     [113.5, 120.0, 41.0, 36.2],
-  cn_shandong:  [116.0, 122.8, 37.8, 34.4],
-  cn_shanxi:    [108.5, 114.2, 40.2, 34.5],
-  cn_jiangsu:   [116.2, 122.2, 34.8, 30.6],
-  cn_zhemin:    [116.5, 122.0, 30.8, 23.8],
-  cn_guangdong: [108.5, 117.2, 25.4, 20.2],
-  cn_henan:     [110.5, 116.5, 36.2, 31.8],
-  cn_hubei:     [108.5, 116.2, 32.8, 29.2],
-  cn_hunan:     [108.8, 114.5, 29.8, 24.8],
-  cn_sichuan:   [98.0,  109.2, 34.2, 26.5],
-  cn_yungui:    [97.8,  109.2, 27.5, 21.2],
-  sea_burma:    [92.2,  101.2, 28.0, 10.0],
-  sea_siam_n:   [97.5,  105.6, 20.4, 14.8],
-  sea_siam_s:   [98.2,  105.2, 14.8, 6.2],
-  sea_tonkin:   [102.2, 109.5, 23.2, 16.0],
-  sea_cochin:   [103.5, 109.5, 16.0, 8.5],
-  sea_malaya:   [99.5,  104.2, 6.8,  1.6],
-  sea_singapore:[103.2, 104.5, 1.8,  0.8],
-  sea_sumatra_n:[95.2,  101.2, 5.8,  0.0],
-  sea_sumatra_s:[100.0, 106.2, 0.0, -6.0],
-  sea_java_w:   [105.2, 110.2, -5.8, -8.2],
-  sea_java_e:   [110.2, 116.0, -6.5, -8.8],
-  sea_borneo_n: [109.5, 119.2, 7.2,  1.2],
-  sea_borneo_s: [109.0, 119.0, 1.5, -4.2],
-  sea_celebes:  [118.5, 125.2, 1.8, -5.6],
-  sea_molucca:  [125.2, 131.0, 2.5, -4.0],
-  sea_wng:      [131.0, 141.0, -0.5, -9.0],
-  siberia_east: [128.0, 142.0, 62.0, 42.2],
-  siberia_mid:  [88.0,  128.0, 68.0, 48.8]
-});
-applyGeoProjection(getWarState().provinces);
-const ISO_TO_COUNTRY = {
-  "392": "JAP", "156": "CHI", "764": "SIA", "036": "AST", "554": "NZL",
-  "276": "GER", "826": "ENG", "250": "FRA", "380": "ITA", "643": "SOV",
-  "528": "HOL", "056": "BEL", "724": "SPR", "620": "POR", "756": "SWI",
-  "752": "SWE", "578": "NOR", "246": "FIN", "616": "POL", "203": "CZE",
-  "348": "HUN", "642": "ROM", "300": "GRE", "372": "IRE", "208": "DEN",
-  "040": "AUS", "100": "BUL", "008": "ALB", "233": "EST", "428": "LAT",
-  "440": "LIT", "442": "LUX", "840": "USA", "124": "CAN", "484": "MEX",
-  "076": "BRA", "032": "ARG", "792": "TUR", "364": "PER", "368": "IRQ",
-  "682": "SAU", "818": "EGY", "710": "SAF", "231": "ETH", "862": "VEN",
-  "170": "COL", "604": "PRU", "152": "CHL", "068": "BOL", "192": "CUB",
-  "430": "LIB"
-};
-
-let worldCountryShapes = null;
-
-ensureWorldCoastline = function() {
-  if (worldCountryShapes || worldCoastPromise || typeof topojson === "undefined") {
-    return worldCoastPromise;
-  }
-  const atlasUrl = "https://" + "cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
-  worldCoastPromise = fetch(atlasUrl)
-    .then(r => r.json())
-    .then(topo => {
-      const land = topojson.feature(topo, topo.objects.land);
-      const geoms = land.type === "FeatureCollection" ? land.features.map(f => f.geometry) : [land.geometry];
-      worldLandPathD = geoms.flatMap(g =>
-        g.type === "Polygon" ? g.coordinates.map(ringToPath) :
-        g.type === "MultiPolygon" ? g.coordinates.flatMap(p => p.map(ringToPath)) : []
-      ).join(" ");
-
-      const fc = topojson.feature(topo, topo.objects.countries);
-      worldCountryShapes = fc.features.map(f => {
-        const g = f.geometry;
-        const rings = g.type === "Polygon" ? g.coordinates :
-          g.type === "MultiPolygon" ? g.coordinates.flatMap(p => p) : [];
-        return { iso: String(f.id || "").padStart(3, "0"), d: rings.map(ringToPath).join(" ") };
-      });
-      if (gameState.selectedPage === "map") renderWorld1936Map();
-    })
-    .catch(() => {});
-  return worldCoastPromise;
-};
-
-const _origRenderWorld1936Map = renderWorld1936Map;
-renderWorld1936Map = function() {
-  _origRenderWorld1936Map();
-  if (!worldCountryShapes) return;
-  const g = document.querySelector("#world-map svg g[clip-path]");
-  if (!g) return;
-  const baseHtml = worldCountryShapes.map(s => {
-    const code = ISO_TO_COUNTRY[s.iso];
-    const fill = code && countries[code] ? countries[code].color : "#243544";
-    return `<path d="${s.d}" fill="${fill}" opacity="0.55" stroke="#101820" stroke-width="0.6" pointer-events="none" />`;
-  }).join("");
-  g.insertAdjacentHTML("afterbegin", baseHtml);
-};
-Object.assign(ISO_TO_COUNTRY, {
-  // 旧ソ連構成国（バルト三国は独立のまま）
-  "804": "SOV", "112": "SOV", "398": "SOV", "860": "SOV", "795": "SOV",
-  "417": "SOV", "762": "SOV", "268": "SOV", "051": "SOV", "031": "SOV",
-  "498": "SOV",
-  // 英領（インド・ビルマ・マレー・アフリカ）
-  "356": "ENG", "586": "ENG", "050": "ENG", "144": "ENG", "104": "ENG",
-  "458": "ENG", "566": "ENG", "288": "ENG", "404": "ENG", "834": "ENG",
-  "800": "ENG", "716": "ENG", "894": "ENG", "072": "ENG", "729": "ENG",
-  // 仏領（インドシナ・西/赤道アフリカ・マグレブ）
-  "704": "FRA", "418": "FRA", "116": "FRA", "012": "FRA", "504": "FRA",
-  "788": "FRA", "686": "FRA", "466": "FRA", "562": "FRA", "148": "FRA",
-  "384": "FRA", "324": "FRA", "854": "FRA", "120": "FRA", "178": "FRA",
-  "266": "FRA", "140": "FRA", "450": "FRA", "760": "FRA", "422": "FRA",
-  // 蘭領・白領・伊領・米領・東欧
-  "360": "HOL", // 蘭領東インド
-  "180": "BEL", // ベルギー領コンゴ
-  "434": "ITA", "232": "ITA", "706": "ITA", // 伊領リビア・東アフリカ
-  "608": "USA", // 米領フィリピン
-  "703": "CZE", // チェコスロバキア
-  "688": "YUG", "191": "YUG", "705": "YUG", "070": "YUG", "499": "YUG", "807": "YUG",
-  "410": "JAP", "408": "JAP", "158": "JAP" // 朝鮮・台湾
-});
-
-const _origRenderWorld1936Map2 = renderWorld1936Map;
-renderWorld1936Map = function() {
-  _origRenderWorld1936Map2();
-  document.querySelectorAll("#world-map .prov-poly").forEach(el => {
-    el.setAttribute("fill-opacity", el.classList.contains("selected") || el.classList.contains("battle") ? "0.45" : "0.18");
-    el.setAttribute("stroke", "rgba(255,255,255,0.18)");
-    el.setAttribute("stroke-width", "0.5");
-  });
-  document.querySelectorAll('#world-map svg g[clip-path] > path').forEach(el => {
-    el.setAttribute("opacity", "0.92");
-  });
-};
-const _origRenderWorld1936Map3 = renderWorld1936Map;
-renderWorld1936Map = function() {
-  _origRenderWorld1936Map3();
-  const st = getWarState();
-  const polys = document.querySelectorAll("#world-map .prov-poly");
-  polys.forEach(el => {
-    const m = (el.getAttribute("onclick") || "").match(/selectProvince\('([^']+)'\)/);
-    const id = m ? m[1] : "";
-    const p = st.provinces[id];
-    const isOccupied = p && p.owner !== p.core;
-    const isManchu = id === "jp_manchuria" || id === "jp_karafuto";
-    const isFocus = el.classList.contains("selected") || el.classList.contains("battle");
-
-    if (isOccupied) {
-      el.setAttribute("fill-opacity", "0.78");
-    } else if (isManchu) {
-      el.setAttribute("fill-opacity", "0.62");
-    } else if (isFocus) {
-      el.setAttribute("fill-opacity", "0.45");
-    } else {
-      el.setAttribute("fill-opacity", "0.14");
-    }
-  });
-};
-Object.assign(ISO_TO_COUNTRY, {
-  "304": "ENG", // グリーンランド（DEN未定義のため代替色）
-  "352": "ENG", // アイスランド
-  "496": "SOV", // モンゴル
-  "004": "ENG", // アフガニスタン
-  "524": "ENG", // ネパール
-  "064": "ENG", // ブータン
-  "320": "MEX", "340": "MEX", "222": "MEX", "558": "MEX", "188": "MEX", "591": "MEX", "084": "MEX"
-});
-
-const _origRenderWorld1936Map4 = renderWorld1936Map;
-renderWorld1936Map = function() {
-  _origRenderWorld1936Map4();
-  if (!worldCountryShapes) return;
-  const paths = document.querySelectorAll('#world-map svg g[clip-path] > path');
-  worldCountryShapes.forEach((s, i) => {
-    const code = ISO_TO_COUNTRY[s.iso];
-    if (code && countries[code] && paths[i]) {
-      paths[i].setAttribute("fill", countries[code].color);
-    }
-  });
-};
-if (gameState.selectedPage === "map") renderWorld1936Map();
-function clampMapOffset() {
-  const viewport = document.getElementById("mapViewport");
-  if (!viewport) return;
-  const minX = viewport.clientWidth * (1 - mapScale);
-  const minY = viewport.clientHeight * (1 - mapScale);
-  mapX = Math.min(0, Math.max(minX, mapX));
-  mapY = Math.min(0, Math.max(minY, mapY));
-}
-
-const _origUpdateMapTransform = updateMapTransform;
-updateMapTransform = function() {
-  clampMapOffset();
-  _origUpdateMapTransform();
-};
-
-const _origSetupMapDrag = setupMapDrag;
-setupMapDrag = function() {
-  _origSetupMapDrag();
-  const viewport = document.getElementById("mapViewport");
-  if (!viewport) return;
-  let dragging = false, sx = 0, sy = 0;
-  viewport.addEventListener("touchstart", (e) => {
-    if (mapScale <= 1 || e.touches.length !== 1) return;
-    dragging = true;
-    sx = e.touches[0].clientX - mapX;
-    sy = e.touches[0].clientY - mapY;
-  }, { passive: true });
-  viewport.addEventListener("touchmove", (e) => {
-    if (!dragging || e.touches.length !== 1) return;
-    e.preventDefault();
-    mapX = e.touches[0].clientX - sx;
-    mapY = e.touches[0].clientY - sy;
-    updateMapTransform();
-  }, { passive: false });
-  viewport.addEventListener("touchend", () => { dragging = false; });
-};
-const SOV_GRID = [
-  { id: "sov_nw",    name: "レニングラード・北部", b: [28.0, 40.0, 70.0, 57.5], ind: 6,  mil: 2, res: { steel: 2 } },
-  { id: "sov_msk",   name: "モスクワ・中央",       b: [28.0, 40.0, 57.5, 50.5], ind: 10, mil: 4, res: { steel: 3 } },
-  { id: "sov_ukr",   name: "ウクライナ・黒海",     b: [24.0, 40.0, 50.5, 44.0], ind: 8,  mil: 2, res: { steel: 4 } },
-  { id: "sov_vol_n", name: "アルハンゲリスク",     b: [40.0, 56.0, 70.0, 57.5], ind: 2,  mil: 0, res: { oil: 1 } },
-  { id: "sov_vol_m", name: "ヴォルガ中流",         b: [40.0, 56.0, 57.5, 49.0], ind: 6,  mil: 2, res: { oil: 2 } },
-  { id: "sov_cau",   name: "カフカス・バクー",     b: [40.0, 52.0, 49.0, 38.5], ind: 4,  mil: 1, res: { oil: 8 } },
-  { id: "sov_ura_n", name: "北ウラル",             b: [56.0, 74.0, 72.0, 58.0], ind: 3,  mil: 1, res: { steel: 3 } },
-  { id: "sov_ura_m", name: "ウラル工業地帯",       b: [56.0, 74.0, 58.0, 49.0], ind: 8,  mil: 3, res: { steel: 5, aluminum: 2 } },
-  { id: "sov_kaz",   name: "カザフ・中央アジア",   b: [52.0, 82.0, 49.0, 36.0], ind: 3,  mil: 0, res: { oil: 2 } },
-  { id: "sov_sib_w", name: "西シベリア",           b: [74.0, 104.0, 73.0, 49.0], ind: 4, mil: 1, res: { steel: 3 } },
-  { id: "sov_sib_e", name: "東シベリア・バイカル", b: [104.0, 132.0, 73.0, 48.8], ind: 3, mil: 1, res: { aluminum: 2 } },
-  { id: "sov_fe",    name: "沿海州・極東",         b: [132.0, 178.0, 72.0, 42.2], ind: 4, mil: 1, res: { oil: 2, steel: 2 } }
-];
-
-(function applySovGrid() {
-  const st = getWarState();
-  const provs = st.provinces;
-  const oldSovIds = Object.keys(provs).filter(id => provs[id].owner === "SOV");
-
-  for (const cell of SOV_GRID) {
-    geoBounds[cell.id] = cell.b;
-    provs[cell.id] = {
-      id: cell.id,
-      name: cell.name,
-      owner: "SOV",
-      core: "SOV",
-      pts: rectFromLonLat(...cell.b),
-      industry: cell.ind,
-      milFactory: cell.mil,
-      dockyard: cell.id === "sov_nw" || cell.id === "sov_fe" ? 1 : 0,
-      resources: Object.assign({ oil: 0, steel: 0, aluminum: 0, rubber: 0 }, cell.res),
-      neighbors: []
-    };
-  }
-
-  for (const id of oldSovIds) {
-    if (!SOV_GRID.some(c => c.id === id)) delete provs[id];
-  }
-
-  const touch = (a, b) =>
-    a[0] <= b[1] && b[0] <= a[1] && a[3] <= b[2] && b[3] <= a[2] &&
-    (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0 || Math.min(a[2], b[2]) - Math.max(a[3], b[3]) > 0);
-
-  for (const a of SOV_GRID) {
-    for (const b of SOV_GRID) {
-      if (a.id === b.id) continue;
-      if (touch(a.b, b.b)) provs[a.id].neighbors.push(b.id);
-    }
-  }
-
-  const link = (a, b) => {
-    if (!provs[a] || !provs[b]) return;
-    if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
-    if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
-  };
-  link("sov_fe", "jp_manchuria");
-  link("sov_fe", "jp_korea_n");
-  link("sov_sib_e", "jp_manchuria");
-
-  for (const p of Object.values(provs)) {
-    p.neighbors = (p.neighbors || []).filter(nid => provs[nid]);
-  }
-  if (gameState.selectedPage === "map") renderWorld1936Map();
-})();
-function replaceCountryGrid(owner, cells, extraLinks) {
-  const st = getWarState();
-  const provs = st.provinces;
-  const oldIds = Object.keys(provs).filter(id => provs[id].owner === owner);
-
-  for (const cell of cells) {
-    geoBounds[cell.id] = cell.b;
-    provs[cell.id] = {
-      id: cell.id,
-      name: cell.name,
-      owner,
-      core: owner,
-      pts: rectFromLonLat(...cell.b),
-      industry: cell.ind,
-      milFactory: cell.mil,
-      dockyard: cell.dock || 0,
-      resources: Object.assign({ oil: 0, steel: 0, aluminum: 0, rubber: 0 }, cell.res),
-      neighbors: []
-    };
-  }
-
-  for (const id of oldIds) {
-    if (!cells.some(c => c.id === id)) delete provs[id];
-  }
-
-  const touch = (a, b) =>
-    a[0] <= b[1] && b[0] <= a[1] && a[3] <= b[2] && b[3] <= a[2] &&
-    (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0 || Math.min(a[2], b[2]) - Math.max(a[3], b[3]) > 0);
-
-  for (const a of cells) {
-    for (const b of cells) {
-      if (a.id !== b.id && touch(a.b, b.b)) provs[a.id].neighbors.push(b.id);
-    }
-  }
-
-  const link = (a, b) => {
-    if (!provs[a] || !provs[b]) return;
-    if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
-    if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
-  };
-  for (const [a, b] of extraLinks) link(a, b);
-
-  for (const p of Object.values(provs)) {
-    p.neighbors = (p.neighbors || []).filter(nid => provs[nid]);
-  }
-}
-
-replaceCountryGrid("USA", [
-  { id: "usa_nw",   name: "米北西部・シアトル", b: [-125.0, -110.0, 49.0, 40.0], ind: 6,  mil: 2, dock: 2, res: { aluminum: 3 } },
-  { id: "usa_ca",   name: "カリフォルニア",     b: [-125.0, -112.0, 40.0, 32.0], ind: 10, mil: 3, dock: 3, res: { oil: 6 } },
-  { id: "usa_mtn",  name: "ロッキー山脈",       b: [-112.0, -100.0, 49.0, 31.0], ind: 4,  mil: 1, res: { steel: 3, aluminum: 2 } },
-  { id: "usa_tx",   name: "テキサス・南部",     b: [-100.0, -86.0,  37.0, 25.5], ind: 8,  mil: 2, dock: 1, res: { oil: 12 } },
-  { id: "usa_mw",   name: "五大湖・中西部",     b: [-100.0, -82.0,  49.0, 37.0], ind: 14, mil: 5, res: { steel: 10 } },
-  { id: "usa_ne",   name: "北東部・ニューヨーク", b: [-82.0, -66.5, 47.5, 36.5], ind: 16, mil: 5, dock: 4, res: { steel: 4 } },
-  { id: "usa_se",   name: "南東部・フロリダ",   b: [-86.0,  -75.0,  36.5, 24.5], ind: 6,  mil: 2, dock: 2, res: { aluminum: 2 } }
-], [
-  ["usa_ca", "pac_hawaii"],
-  ["usa_nw", "pac_hawaii"]
-]);
-
-replaceCountryGrid("CAN", [
-  { id: "can_w", name: "ブリティッシュコロンビア", b: [-139.0, -110.0, 62.0, 49.0], ind: 4, mil: 1, dock: 1, res: { aluminum: 3 } },
-  { id: "can_c", name: "プレーリー・中部",         b: [-110.0, -88.0,  62.0, 49.0], ind: 4, mil: 1, res: { oil: 2, steel: 2 } },
-  { id: "can_e", name: "オンタリオ・ケベック",     b: [-88.0,  -55.0,  60.0, 44.0], ind: 8, mil: 2, dock: 2, res: { steel: 4, aluminum: 4 } }
-], [
-  ["can_w", "usa_nw"],
-  ["can_c", "usa_mtn"],
-  ["can_e", "usa_mw"],
-  ["can_e", "usa_ne"]
-]);
-
-replaceCountryGrid("AST", [
-  { id: "ast_wa", name: "西オーストラリア", b: [113.0, 129.0, -13.0, -35.5], ind: 2, mil: 0, res: { steel: 3 } },
-  { id: "ast_nt", name: "北部準州・ダーウィン", b: [129.0, 138.0, -11.0, -26.0], ind: 1, mil: 0, dock: 1, res: { aluminum: 2 } },
-  { id: "ast_sa", name: "南オーストラリア", b: [129.0, 141.0, -26.0, -38.5], ind: 3, mil: 1, res: { steel: 2 } },
-  { id: "ast_ql", name: "クイーンズランド", b: [138.0, 154.0, -10.5, -29.0], ind: 3, mil: 1, dock: 1, res: { steel: 2 } },
-  { id: "ast_ns", name: "シドニー・南東部", b: [141.0, 154.0, -29.0, -39.5], ind: 6, mil: 2, dock: 2, res: { steel: 4 } }
-], [
-  ["ast_nt", "sea_wng"],
-  ["ast_ql", "sea_wng"]
-]);
-
-if (gameState.selectedPage === "map") renderWorld1936Map();
-function replaceCountryGrid(owner, cells, extraLinks) {
-  const st = getWarState();
-  const provs = st.provinces;
-  const oldIds = Object.keys(provs).filter(id =>
-    provs[id].owner === owner &&
-    !provs[id].island &&
-    !islandCoords[id] &&
-    !id.startsWith("pac_") &&
-    !id.startsWith("ph_")
-  );
-
-  for (const cell of cells) {
-    geoBounds[cell.id] = cell.b;
-    provs[cell.id] = {
-      id: cell.id,
-      name: cell.name,
-      owner,
-      core: owner,
-      pts: rectFromLonLat(...cell.b),
-      industry: cell.ind,
-      milFactory: cell.mil,
-      dockyard: cell.dock || 0,
-      resources: Object.assign({ oil: 0, steel: 0, aluminum: 0, rubber: 0 }, cell.res),
-      neighbors: []
-    };
-  }
-
-  for (const id of oldIds) {
-    if (!cells.some(c => c.id === id)) delete provs[id];
-  }
-
-  const touch = (a, b) =>
-    a[0] <= b[1] && b[0] <= a[1] && a[3] <= b[2] && b[3] <= a[2] &&
-    (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0 || Math.min(a[2], b[2]) - Math.max(a[3], b[3]) > 0);
-
-  for (const a of cells) {
-    for (const b of cells) {
-      if (a.id !== b.id && touch(a.b, b.b)) provs[a.id].neighbors.push(b.id);
-    }
-  }
-
-  const link = (a, b) => {
-    if (!provs[a] || !provs[b]) return;
-    if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
-    if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
-  };
-  for (const [a, b] of extraLinks) link(a, b);
-
-  for (const p of Object.values(provs)) {
-    p.neighbors = (p.neighbors || []).filter(nid => provs[nid]);
-  }
-}
-
-replaceCountryGrid("USA", [
-  { id: "usa_nw",  name: "米北西部・シアトル",   b: [-125.0, -110.0, 49.0, 40.0], ind: 6,  mil: 2, dock: 2, res: { aluminum: 3 } },
-  { id: "usa_ca",  name: "カリフォルニア",       b: [-125.0, -112.0, 40.0, 32.0], ind: 10, mil: 3, dock: 3, res: { oil: 6 } },
-  { id: "usa_mtn", name: "ロッキー山脈",         b: [-112.0, -100.0, 49.0, 31.0], ind: 4,  mil: 1, dock: 0, res: { steel: 3, aluminum: 2 } },
-  { id: "usa_tx",  name: "テキサス・南部",       b: [-100.0, -86.0,  37.0, 25.5], ind: 8,  mil: 2, dock: 1, res: { oil: 12 } },
-  { id: "usa_mw",  name: "五大湖・中西部",       b: [-100.0, -82.0,  49.0, 37.0], ind: 14, mil: 5, dock: 0, res: { steel: 10 } },
-  { id: "usa_ne",  name: "北東部・ニューヨーク", b: [-82.0,  -66.5,  47.5, 36.5], ind: 16, mil: 5, dock: 4, res: { steel: 4 } },
-  { id: "usa_se",  name: "南東部・フロリダ",     b: [-86.0,  -75.0,  36.5, 24.5], ind: 6,  mil: 2, dock: 2, res: { aluminum: 2 } }
-], [
-  ["usa_ca", "pac_hawaii"],
-  ["usa_nw", "pac_hawaii"]
-]);
-
-replaceCountryGrid("CAN", [
-  { id: "can_w", name: "ブリティッシュコロンビア", b: [-139.0, -110.0, 62.0, 49.0], ind: 4, mil: 1, dock: 1, res: { aluminum: 3 } },
-  { id: "can_c", name: "プレーリー・中部",         b: [-110.0, -88.0,  62.0, 49.0], ind: 4, mil: 1, dock: 0, res: { oil: 2, steel: 2 } },
-  { id: "can_e", name: "オンタリオ・ケベック",     b: [-88.0,  -55.0,  60.0, 44.0], ind: 8, mil: 2, dock: 2, res: { steel: 4, aluminum: 4 } }
-], [
-  ["can_w", "usa_nw"],
-  ["can_c", "usa_mtn"],
-  ["can_e", "usa_mw"],
-  ["can_e", "usa_ne"]
-]);
-if (false)
-
-replaceCountryGrid("AST", [
-  { id: "ast_wa", name: "西オーストラリア",     b: [113.0, 129.0, -13.0, -35.5], ind: 2, mil: 0, dock: 0, res: { steel: 3 } },
-  { id: "ast_nt", name: "北部準州・ダーウィン", b: [129.0, 138.0, -11.0, -26.0], ind: 1, mil: 0, dock: 1, res: { aluminum: 2 } },
-  { id: "ast_sa", name: "南オーストラリア",     b: [129.0, 141.0, -26.0, -38.5], ind: 3, mil: 1, dock: 0, res: { steel: 2 } },
-  { id: "ast_ql", name: "クイーンズランド",     b: [138.0, 154.0, -10.5, -29.0], ind: 3, mil: 1, dock: 1, res: { steel: 2 } },
-  { id: "ast_ns", name: "シドニー・南東部",     b: [141.0, 154.0, -29.0, -39.5], ind: 6, mil: 2, dock: 2, res: { steel: 4 } }
-], [
-  ["ast_nt", "sea_wng"],
-  ["ast_ql", "sea_wng"]
-]);
-
-const _origRenderGridBorder = renderWorld1936Map;
-renderWorld1936Map = function() {
-  _origRenderGridBorder();
-  document.querySelectorAll("#world-map .prov-poly").forEach(el => {
-    el.setAttribute("stroke", "rgba(255,255,255,0.42)");
-    el.setAttribute("stroke-width", "0.75");
-  });
-};
-if (gameState.selectedPage === "map") renderWorld1936Map();
-(function () {
-  const st = getWarState();
-  const provs = st.provinces;
-
-  function splitOwner(owner, cells, links) {
-    const keep = new Set(cells.map(c => c.id));
-    for (const id of Object.keys(provs)) {
-      const p = provs[id];
-      if (
-        p &&
-        p.owner === owner &&
-        !keep.has(id) &&
-        !p.island &&
-        !islandCoords[id] &&
-        !id.startsWith("pac_") &&
-        !id.startsWith("ph_")
-      ) {
-        delete provs[id];
-      }
-    }
-    for (const c of cells) {
-      geoBounds[c.id] = c.b;
-      provs[c.id] = {
-        id: c.id,
-        name: c.name,
-        owner: owner,
-        core: owner,
-        pts: rectFromLonLat(c.b[0], c.b[1], c.b[2], c.b[3]),
-        industry: c.ind,
-        milFactory: c.mil,
-        dockyard: c.dock || 0,
-        resources: { oil: c.oil || 0, steel: c.steel || 0, aluminum: c.al || 0, rubber: c.rub || 0 },
-        neighbors: []
-      };
-    }
-    const touch = (a, b) =>
-      a[0] <= b[1] && b[0] <= a[1] && a[3] <= b[2] && b[3] <= a[2] &&
-      (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0 || Math.min(a[2], b[2]) - Math.max(a[3], b[3]) > 0);
-    for (const a of cells) {
-      for (const b of cells) {
-        if (a.id !== b.id && touch(a.b, b.b)) provs[a.id].neighbors.push(b.id);
-      }
-    }
-    for (const pair of links) {
-      const a = pair[0], b = pair[1];
-      if (!provs[a] || !provs[b]) continue;
-      if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
-      if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
-    }
-    for (const p of Object.values(provs)) {
-      p.neighbors = (p.neighbors || []).filter(nid => provs[nid]);
-    }
-  }
-
-  splitOwner("AST", [
-    { id: "ast_wa", name: "西オーストラリア", b: [113, 129, -13, -35.5], ind: 2, mil: 0, steel: 3 },
-    { id: "ast_nt", name: "北部準州",         b: [129, 138, -11, -26],   ind: 1, mil: 0, dock: 1, al: 2 },
-    { id: "ast_sa", name: "南オーストラリア", b: [129, 141, -26, -38.5], ind: 3, mil: 1, steel: 2 },
-    { id: "ast_ql", name: "クイーンズランド", b: [138, 154, -10.5, -29], ind: 3, mil: 1, dock: 1, steel: 2 },
-    { id: "ast_ns", name: "シドニー・南東部", b: [141, 154, -29, -39.5], ind: 6, mil: 2, dock: 2, steel: 4 }
-  ], [["ast_nt", "sea_wng"], ["ast_ql", "sea_wng"]]);
-
-  splitOwner("CAN", [
-    { id: "can_w", name: "ブリティッシュコロンビア", b: [-139, -110, 62, 49], ind: 4, mil: 1, dock: 1, al: 3 },
-    { id: "can_c", name: "プレーリー・中部",         b: [-110, -88,  62, 49], ind: 4, mil: 1, oil: 2, steel: 2 },
-    { id: "can_e", name: "オンタリオ・ケベック",     b: [-88,  -55,  60, 44], ind: 8, mil: 2, dock: 2, steel: 4, al: 4 }
-  ], []);
-
-  splitOwner("USA", [
-    { id: "usa_nw",  name: "米北西部",   b: [-125, -110, 49, 40],     ind: 6,  mil: 2, dock: 2, al: 3 },
-    { id: "usa_ca",  name: "カリフォルニア", b: [-125, -112, 40, 32],   ind: 10, mil: 3, dock: 3, oil: 6 },
-    { id: "usa_mtn", name: "ロッキー山脈", b: [-112, -100, 49, 31],     ind: 4,  mil: 1, steel: 3, al: 2 },
-    { id: "usa_tx",  name: "テキサス・南部", b: [-100, -86, 37, 25.5],  ind: 8,  mil: 2, dock: 1, oil: 12 },
-    { id: "usa_mw",  name: "五大湖・中西部", b: [-100, -82, 49, 37],    ind: 14, mil: 5, steel: 10 },
-    { id: "usa_ne",  name: "北東部",     b: [-82,  -66.5, 47.5, 36.5],  ind: 16, mil: 5, dock: 4, steel: 4 },
-    { id: "usa_se",  name: "南東部",     b: [-86,  -75,  36.5, 24.5],   ind: 6,  mil: 2, dock: 2, al: 2 }
-  ], [["usa_ca", "pac_hawaii"], ["usa_nw", "pac_hawaii"], ["can_w", "usa_nw"], ["can_c", "usa_mtn"], ["can_e", "usa_mw"], ["can_e", "usa_ne"]]);
-
-  const prevRender = renderWorld1936Map;
-  renderWorld1936Map = function () {
-    prevRender();
-    document.querySelectorAll("#world-map .prov-poly").forEach(el => {
-      el.setAttribute("stroke", "rgba(255,255,255,0.5)");
-      el.setAttribute("stroke-width", "0.85");
-    });
-  };
-  if (gameState.selectedPage === "map") renderWorld1936Map();
-})();
-
-(() => {
-  const st = typeof getWarState === "function" ? getWarState() : null;
-  const provs = st && st.provinces;
-  if (!provs || typeof provs !== "object" || Array.isArray(provs)) return;
-
-  const KEEP_RE = /^(island|pac_|ph_)/;
-  const isProtected = (p) =>
-    Boolean(p && (p.island || p.islandCoords || KEEP_RE.test(String(p.id || ""))));
-
-  const cells = [
-    { id: "ast_wa", name: "西オーストラリア", b: [113.0, 129.0, -13.0, -35.5], ind: 2, mil: 0, dock: 0, res: 2 },
-    { id: "ast_nt", name: "北部準州・ダーウィン", b: [129.0, 138.0, -11.0, -26.0], ind: 1, mil: 0, dock: 1, res: 1 },
-    { id: "ast_sa", name: "南オーストラリア", b: [129.0, 141.0, -26.0, -38.5], ind: 3, mil: 1, dock: 0, res: 1 },
-    { id: "ast_ql", name: "クイーンズランド", b: [138.0, 154.0, -10.5, -29.0], ind: 3, mil: 1, dock: 1, res: 2 },
-    { id: "ast_ns", name: "シドニー・南東部", b: [141.0, 154.0, -29.0, -39.5], ind: 6, mil: 2, dock: 2, res: 2 },
-  ];
-
-  const sample = Object.values(provs).find((p) => p && p.owner === "AST" && !isProtected(p)) || {};
-  for (const id of Object.keys(provs)) {
-    const p = provs[id];
-    if (p && p.owner === "AST" && !isProtected(p)) delete provs[id];
-  }
-  for (const c of cells) {
-    if (typeof geoBounds === "object" && geoBounds) geoBounds[c.id] = c.b;
-    provs[c.id] = {
-      ...sample,
-      id: c.id,
-      name: c.name,
-      owner: "AST",
-      core: "AST",
-      pts: rectFromLonLat(...c.b),
-      industry: c.ind,
-      milFactory: c.mil,
-      dockyard: c.dock || 0,
-      neighbors: []
-    };
-  }
-
-  const links = [
-    ["ast_wa", "ast_nt"],
-    ["ast_wa", "ast_sa"],
-    ["ast_nt", "ast_sa"],
-    ["ast_nt", "ast_ql"],
-    ["ast_sa", "ast_ql"],
-    ["ast_sa", "ast_ns"],
-    ["ast_ql", "ast_ns"],
-    ["ast_nt", "sea_wng"],
-    ["ast_ql", "sea_wng"]
-  ];
-  for (const [a, b] of links) {
-    if (provs[a] && provs[b]) {
-      if (!provs[a].neighbors.includes(b)) provs[a].neighbors.push(b);
-      if (!provs[b].neighbors.includes(a)) provs[b].neighbors.push(a);
-    }
-  }
-
-  if (typeof renderWorld1936Map === "function") renderWorld1936Map();
-})();
 
 initializeGame();
 </script>
