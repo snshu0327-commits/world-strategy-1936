@@ -2589,6 +2589,11 @@ function updateWarProgress() {
 
 const _origNextDay = nextDay;
 nextDay = function() {
+  _origNextDay();
+  updateWarProgress();
+  updateUI();
+};
+
 const world1936Style = document.createElement("style");
 world1936Style.textContent = "#world-map { width: 100%; background: #0d2133; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); } .map-viewport { position: relative; width: 100%; overflow: hidden; cursor: grab; background: #10283d; touch-action: none; } .map-viewport:active { cursor: grabbing; } .map-canvas { position: relative; width: 100%; transform-origin: 0 0; } .world-svg { width: 100%; height: auto; display: block; user-select: none; } .prov-poly { stroke: rgba(15, 25, 35, 0.65); stroke-width: 0.7; cursor: pointer; transition: fill-opacity 0.15s; } .prov-poly:hover { fill-opacity: 0.65 !important; stroke: #ffffff; stroke-width: 1.4; } .prov-poly.selected { stroke: #ffd166; stroke-width: 2.2; fill-opacity: 0.55 !important; } .prov-poly.battle { stroke: #ff4d6d; stroke-width: 2.6; fill-opacity: 0.6 !important; } .map-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #182632; border-bottom: 1px solid var(--border); } #world1936-info { background: #192632; color: #e5edf4; padding: 14px; border-top: 1px solid var(--border); }";
 document.head.appendChild(world1936Style);
@@ -2613,7 +2618,7 @@ function ringToPath(ring) {
 
 function ensureWorldCoastline() {
   if (worldCountryShapes || worldCoastPromise || typeof topojson === "undefined") return worldCoastPromise;
-  const atlasUrl = "https://jsdelivr.net";
+  const atlasUrl = "https://" + "cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
   worldCoastPromise = fetch(atlasUrl)
     .then(r => r.json())
     .then(topo => {
@@ -2644,34 +2649,148 @@ function getProvCenter(p) {
   const sum = pairs.reduce((acc, [x, y]) => [acc[0] + x, acc[1] + y], [0, 0]);
   return [Math.round(sum[0] / pairs.length), Math.round(sum[1] / pairs.length)];
 }
-
 function renderWorld1936Map() {
   const container = document.getElementById("world-map");
   if (!container) return;
   const st = getWarState();
   ensureWorldCoastline();
 
-  let battleBanner = "";
+  container.textContent = "";
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "map-toolbar";
+  const titleSpan = document.createElement("span");
+  titleSpan.className = "muted";
+  titleSpan.textContent = "🗺️ 1936年世界情勢（欧州＝高密度分割 ／ シベリア・大陸内陸＝広域分割）";
+  const btnWrap = document.createElement("div");
+  [
+    ["＋ 拡大", () => zoomMap(0.6)],
+    ["－ 縮小", () => zoomMap(-0.6)],
+    ["リセット", () => resetMap()]
+  ].forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.className = "action secondary";
+    b.style.cssText = "padding:4px 8px; margin-left:4px;";
+    b.textContent = label;
+    b.onclick = fn;
+    btnWrap.appendChild(b);
+  });
+  toolbar.appendChild(titleSpan);
+  toolbar.appendChild(btnWrap);
+  container.appendChild(toolbar);
+
   if (st.activeBattles.length > 0) {
-    const items = st.activeBattles.map(b => {
+    const banner = document.createElement("div");
+    banner.style.cssText = "background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;";
+    const left = document.createElement("span");
+    left.textContent = "作戦正面 " + st.activeBattles.length + "/" + MAX_ACTIVE_BATTLES + "（総戦力 " + getTotalMilitaryPower() + "）";
+    const right = document.createElement("div");
+    right.style.cssText = "display:flex; flex-direction:column; gap:5px;";
+    st.activeBattles.forEach(b => {
       const bp = st.provinces[b.targetProvId];
-      if (!bp) return "";
+      if (!bp) return;
       const pct = Math.min(100, Math.floor(b.progress));
-      return '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span>🔥 <strong>' + bp.name + '</strong> ' + pct + '%</span><div style="width:110px; background:#101820; height:7px; border-radius:4px; overflow:hidden;"><div style="width:' + pct + '%; background:#ffbe0b; height:100%;"></div></div><button class="action secondary" style="padding:2px 6px; font-size:11px;" onclick="cancelAttackTarget(\'' + b.targetProvId + '\')">中止</button></div>';
-    }).join("");
-    battleBanner = '<div style="background:#3a1d24; border-bottom:1px solid #ff6b6b; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span>作戦正面 <strong>' + st.activeBattles.length + '/' + MAX_ACTIVE_BATTLES + '</strong>（総戦力 ' + getTotalMilitaryPower() + '）</span><div style="display:flex; flex-direction:column; gap:5px;">' + items + '</div></div>';
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
+      const lbl = document.createElement("span");
+      lbl.textContent = "🔥 " + bp.name + " " + pct + "%";
+      const barOuter = document.createElement("div");
+      barOuter.style.cssText = "width:110px; background:#101820; height:7px; border-radius:4px; overflow:hidden;";
+      const barInner = document.createElement("div");
+      barInner.style.cssText = "width:" + pct + "%; background:#ffbe0b; height:100%;";
+      barOuter.appendChild(barInner);
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "action secondary";
+      cancelBtn.style.cssText = "padding:2px 6px; font-size:11px;";
+      cancelBtn.textContent = "中止";
+      cancelBtn.onclick = () => cancelAttackTarget(b.targetProvId);
+      row.appendChild(lbl);
+      row.appendChild(barOuter);
+      row.appendChild(cancelBtn);
+      right.appendChild(row);
+    });
+    banner.appendChild(left);
+    banner.appendChild(right);
+    container.appendChild(banner);
   }
 
-  let baseCountriesSvg = "";
+  const viewport = document.createElement("div");
+  viewport.className = "map-viewport";
+  viewport.id = "mapViewport";
+  const canvas = document.createElement("div");
+  canvas.className = "map-canvas";
+  canvas.id = "mapCanvas";
+  canvas.style.transform = "translate(" + mapX + "px, " + mapY + "px) scale(" + mapScale + ")";
+
+  const svgNS = "http://w3.org";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "world-svg");
+  svg.setAttribute("viewBox", "0 0 1000 470");
+
+  const defs = document.createElementNS(svgNS, "defs");
+  const grad = document.createElementNS(svgNS, "radialGradient");
+  grad.setAttribute("id", "oceanGrad");
+  grad.setAttribute("cx", "50%"); grad.setAttribute("cy", "45%"); grad.setAttribute("r", "70%");
+  const s1 = document.createElementNS(svgNS, "stop");
+  s1.setAttribute("offset", "0%"); s1.setAttribute("stop-color", "#193b57");
+  const s2 = document.createElementNS(svgNS, "stop");
+  s2.setAttribute("offset", "100%"); s2.setAttribute("stop-color", "#0d2133");
+  grad.appendChild(s1); grad.appendChild(s2);
+  defs.appendChild(grad);
+
+  const pat = document.createElementNS(svgNS, "pattern");
+  pat.setAttribute("id", "occupiedHatch");
+  pat.setAttribute("width", "8"); pat.setAttribute("height", "8");
+  pat.setAttribute("patternTransform", "rotate(45 0 0)"); pat.setAttribute("patternUnits", "userSpaceOnUse");
+  const pLine = document.createElementNS(svgNS, "line");
+  pLine.setAttribute("x1", "0"); pLine.setAttribute("y1", "0"); pLine.setAttribute("x2", "0"); pLine.setAttribute("y2", "8");
+  pLine.setAttribute("stroke", "#ffd166"); pLine.setAttribute("stroke-width", "2.5"); pLine.setAttribute("opacity", "0.75");
+  pat.appendChild(pLine);
+  defs.appendChild(pat);
+
+  if (worldLandPathD) {
+    const clip = document.createElementNS(svgNS, "clipPath");
+    clip.setAttribute("id", "landMask");
+    const cPath = document.createElementNS(svgNS, "path");
+    cPath.setAttribute("d", worldLandPathD);
+    clip.appendChild(cPath);
+    defs.appendChild(clip);
+  }
+  svg.appendChild(defs);
+
+  const bgRect = document.createElementNS(svgNS, "rect");
+  bgRect.setAttribute("width", "1000"); bgRect.setAttribute("height", "470"); bgRect.setAttribute("fill", "url(#oceanGrad)");
+  svg.appendChild(bgRect);
+
+  const gridG = document.createElementNS(svgNS, "g");
+  gridG.setAttribute("stroke", "#214868"); gridG.setAttribute("stroke-width", "0.5"); gridG.setAttribute("opacity", "0.45");
+  [[0,150,1000,150],[0,271,1000,271],[0,380,1000,380],[250,0,250,470],[500,0,500,470],[750,0,750,470]].forEach(([x1,y1,x2,y2], idx) => {
+    const l = document.createElementNS(svgNS, "line");
+    l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+    if (idx === 1) l.setAttribute("stroke-dasharray", "4,4");
+    gridG.appendChild(l);
+  });
+  svg.appendChild(gridG);
+
+  const landG = document.createElementNS(svgNS, "g");
+  if (worldLandPathD) landG.setAttribute("clip-path", "url(#landMask)");
+
   if (worldCountryShapes) {
-    baseCountriesSvg = worldCountryShapes.map(s => {
+    worldCountryShapes.forEach(s => {
       const code = ISO_1936_MAP[s.iso];
       const fill = code && countries[code] ? countries[code].color : "#243544";
-      return '<path d="' + s.d + '" fill="' + fill + '" opacity="0.88" stroke="#0d1822" stroke-width="0.65" pointer-events="none" />';
-    }).join("");
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", s.d); path.setAttribute("fill", fill); path.setAttribute("opacity", "0.88");
+      path.setAttribute("stroke", "#0d1822"); path.setAttribute("stroke-width", "0.65"); path.setAttribute("pointer-events", "none");
+      landG.appendChild(path);
+    });
   }
 
-  let landPolysSvg = "", islandNodesSvg = "", seaRoutesSvg = "";
+  const routeG = document.createElementNS(svgNS, "g");
+  routeG.setAttribute("stroke", "#8ecae6"); routeG.setAttribute("stroke-width", "0.8");
+  routeG.setAttribute("stroke-dasharray", "3,3"); routeG.setAttribute("opacity", "0.5"); routeG.setAttribute("pointer-events", "none");
+
+  const islandG = document.createElementNS(svgNS, "g");
   const drawnLinks = new Set();
 
   for (const [id, p] of Object.entries(st.provinces)) {
@@ -2683,13 +2802,34 @@ function renderWorld1936Map() {
     if (p.kind === "island") {
       const [cx, cy] = getProvCenter(p);
       const ring = isBattle ? "#ff4d6d" : isSelected ? "#ffd166" : "#0b151e";
-      const ringW = isBattle || isSelected ? 2.2 : 1.1;
-      islandNodesSvg += '<g style="cursor:pointer;" onclick="selectProvince(\'' + id + '\')"><circle cx="' + cx + '" cy="' + cy + '" r="10" fill="transparent" /><circle cx="' + cx + '" cy="' + cy + '" r="4.2" fill="' + ownerColor + '" stroke="' + ring + '" stroke-width="' + ringW + '" />' + (isOccupied ? '<circle cx="' + cx + '" cy="' + cy + '" r="2.0" fill="#ffd166" pointer-events="none" />' : '') + '</g>';
+      const ringW = isBattle || isSelected ? "2.2" : "1.1";
+      const g = document.createElementNS(svgNS, "g");
+      g.style.cursor = "pointer";
+      g.onclick = () => selectProvince(id);
+      const hit = document.createElementNS(svgNS, "circle");
+      hit.setAttribute("cx", cx); hit.setAttribute("cy", cy); hit.setAttribute("r", "10"); hit.setAttribute("fill", "transparent");
+      const dot = document.createElementNS(svgNS, "circle");
+      dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("r", "4.2");
+      dot.setAttribute("fill", ownerColor); dot.setAttribute("stroke", ring); dot.setAttribute("stroke-width", ringW);
+      g.appendChild(hit); g.appendChild(dot);
+      if (isOccupied) {
+        const occ = document.createElementNS(svgNS, "circle");
+        occ.setAttribute("cx", cx); occ.setAttribute("cy", cy); occ.setAttribute("r", "2.0");
+        occ.setAttribute("fill", "#ffd166"); occ.setAttribute("pointer-events", "none");
+        g.appendChild(occ);
+      }
+      islandG.appendChild(g);
     } else {
       const fillOp = isOccupied ? "0.78" : (isSelected || isBattle) ? "0.45" : "0.14";
-      landPolysSvg += '<polygon class="prov-poly ' + (isSelected ? 'selected' : '') + ' ' + (isBattle ? 'battle' : '') + '" points="' + p.pts + '" fill="' + ownerColor + '" fill-opacity="' + fillOp + '" onclick="selectProvince(\'' + id + '\')" />';
+      const poly = document.createElementNS(svgNS, "polygon");
+      poly.setAttribute("class", "prov-poly" + (isSelected ? " selected" : "") + (isBattle ? " battle" : ""));
+      poly.setAttribute("points", p.pts); poly.setAttribute("fill", ownerColor); poly.setAttribute("fill-opacity", fillOp);
+      poly.onclick = () => selectProvince(id);
+      landG.appendChild(poly);
       if (isOccupied) {
-        landPolysSvg += '<polygon points="' + p.pts + '" fill="url(#occupiedHatch)" pointer-events="none" />';
+        const hatch = document.createElementNS(svgNS, "polygon");
+        hatch.setAttribute("points", p.pts); hatch.setAttribute("fill", "url(#occupiedHatch)"); hatch.setAttribute("pointer-events", "none");
+        landG.appendChild(hatch);
       }
     }
 
@@ -2705,26 +2845,259 @@ function renderWorld1936Map() {
       if (Math.abs(x1 - x2) > 500) {
         const edge1 = x1 > 500 ? 1000 : 0;
         const edge2 = x2 > 500 ? 1000 : 0;
-        seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + edge1 + '" y2="' + y1 + '" /><line x1="' + x2 + '" y1="' + y2 + '" x2="' + edge2 + '" y2="' + y2 + '" />';
+        [[x1, y1, edge1, y1], [x2, y2, edge2, y2]].forEach(([lx1, ly1, lx2, ly2]) => {
+          const l = document.createElementNS(svgNS, "line");
+          l.setAttribute("x1", lx1); l.setAttribute("y1", ly1); l.setAttribute("x2", lx2); l.setAttribute("y2", ly2);
+          routeG.appendChild(l);
+        });
       } else {
-        seaRoutesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" />';
-      }
-    });
+        const l = document.createElementNS(svgNS, "line");
+        l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+function selectProvince(provId) {
+  selectedProvId = provId;
+  renderWorld1936Map();
+}
+
+function showProvinceDetail(provId) {
+  const info = document.getElementById("world1936-info");
+  const st = getWarState();
+  const p = st.provinces[provId] || st.provinces.jp_kanto;
+  if (!info || !p) return;
+
+  const owner = countries[p.owner];
+  const core = countries[p.core];
+  const isOccupied = p.owner !== p.core;
+  const isAtWar = st.wars.includes(p.owner);
+  const canReach = p.adj.some(adjId => st.provinces[adjId] && st.provinces[adjId].owner === "JAP");
+  const isBattling = st.activeBattles.some(b => b.targetProvId === provId);
+  const adjNames = p.adj.map(id => st.provinces[id] ? st.provinces[id].name.split("・")[0] : "").filter(Boolean).join(" / ");
+  const ownerRes = owner ? owner.resources : { oil: 0, steel: 0, aluminum: 0, rubber: 0 };
+
+  info.textContent = "";
+  const topRow = document.createElement("div");
+  topRow.style.cssText = "display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;";
+
+  const leftCol = document.createElement("div");
+  const titleLine = document.createElement("div");
+  titleLine.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
+  const swatch = document.createElement("span");
+  swatch.style.cssText = "display:inline-block; width:14px; height:14px; border-radius:3px; background:" + (owner ? owner.color : "#555") + "; border:1px solid #fff;";
+  const ownerStrong = document.createElement("strong");
+  ownerStrong.style.cssText = "font-size:17px; color:var(--gold);";
+  ownerStrong.textContent = owner ? owner.name : p.owner;
+  const capMuted = document.createElement("span");
+  capMuted.className = "muted";
+  capMuted.textContent = "（首都：" + (owner ? owner.capital : "-") + " ／ 関係値：" + (owner ? owner.relation : 0) + "）";
+  titleLine.appendChild(swatch);
+  titleLine.appendChild(ownerStrong);
+  titleLine.appendChild(capMuted);
+
+  const subLine = document.createElement("div");
+  subLine.style.cssText = "margin-top:6px; font-size:13px;";
+  subLine.textContent = "選択地域：" + p.name + (p.kind === "island" ? " [島嶼中継]" : "") + (isOccupied ? " 【占領地／元：" + (core ? core.name : "") + "】" : "");
+  leftCol.appendChild(titleLine);
+  leftCol.appendChild(subLine);
+
+  const rightCol = document.createElement("div");
+  if (p.owner === "JAP") {
+    const ownedSpan = document.createElement("span");
+    ownedSpan.style.cssText = "color:#6fd18b; font-weight:bold;";
+    ownedSpan.textContent = "✔ 大日本帝国 支配領土";
+    rightCol.appendChild(ownedSpan);
+  } else {
+    rightCol.style.cssText = "display:flex; gap:6px; flex-wrap:wrap;";
+    const dipBtn = document.createElement("button");
+    dipBtn.className = "action";
+    dipBtn.style.cssText = "padding:5px 9px; font-size:12px;";
+    dipBtn.textContent = "関係改善（政治力15）";
+    dipBtn.onclick = () => { improveRelation(p.owner); renderWorld1936Map(); };
+    rightCol.appendChild(dipBtn);
+
+    if (!isAtWar) {
+      const warBtn = document.createElement("button");
+      warBtn.className = "action";
+      warBtn.style.cssText = "padding:5px 9px; font-size:12px; background:#9b2226; border-color:#e63946;";
+      warBtn.textContent = "⚔️ 宣戦布告（政治力25）";
+      warBtn.onclick = () => declareWar(p.owner);
+      rightCol.appendChild(warBtn);
+    } else if (isBattling) {
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "action secondary";
+      cancelBtn.style.cssText = "padding:5px 9px; font-size:12px;";
+      cancelBtn.textContent = "↩️ 進軍中止";
+      cancelBtn.onclick = () => cancelAttackTarget(provId);
+      rightCol.appendChild(cancelBtn);
+    } else if (st.activeBattles.length >= MAX_ACTIVE_BATTLES) {
+      const limitSpan = document.createElement("span");
+      limitSpan.className = "muted";
+      limitSpan.style.fontSize = "12px";
+      limitSpan.textContent = "⚠️ 同時作戦上限（" + MAX_ACTIVE_BATTLES + "正面）";
+      rightCol.appendChild(limitSpan);
+    } else if (canReach) {
+      const atkBtn = document.createElement("button");
+      atkBtn.className = "action gold";
+      atkBtn.style.cssText = "padding:5px 9px; font-size:12px;";
+      atkBtn.textContent = "🚩 この地域へ進軍";
+      atkBtn.onclick = () => setAttackTarget(provId);
+      rightCol.appendChild(atkBtn);
+    } else {
+      const lockSpan = document.createElement("span");
+      lockSpan.className = "muted";
+      lockSpan.style.fontSize = "12px";
+      lockSpan.textContent = "🔒 隣接領土・中継島の確保が必要";
+      rightCol.appendChild(lockSpan);
+    }
   }
 
-  const capitals = [
-    ["東京", 139.7, 35.7, true], ["南京", 118.8, 32.0, false], ["新京", 125.3, 43.9, false],
-    ["シンガポール", 103.8, 1.3, false], ["モスクワ", 37.6, 55.8, true], ["ベルリン", 13.4, 52.5, true],
-    ["ロンドン", -0.1, 51.5, true], ["パリ", 2.3, 48.9, true], ["ワシントン", -77.0, 38.9, true]
-  ];
-  const capitalsSvg = capitals.map(([label, lon, lat, isMajor]) => {
-    const [cx, cy] = lonLatToSvg(lon, lat);
-    return '<g pointer-events="none"><circle cx="' + cx + '" cy="' + cy + '" r="' + (isMajor ? 2.4 : 1.8) + '" fill="#ffd166" stroke="#0b151e" stroke-width="0.7" /><text x="' + (cx + 3.5) + '" y="' + (cy + 2.5) + '" fill="#f8f9fa" font-size="7" font-weight="bold" style="text-shadow: 1px 1px 2px #000;">' + label + '</text></g>';
-  }).join("");
+  topRow.appendChild(leftCol);
+  topRow.appendChild(rightCol);
+  info.appendChild(topRow);
 
-  const clipAttr = worldLandPathD ? ' clip-path="url(#landMask)"' : "";
-  const landClipDef = worldLandPathD ? '<clipPath id="landMask"><path d="' + worldLandPathD + '" /></clipPath>' : "";
-  const coastLineSvg = worldLandPathD ? '<path d="' + worldLandPathD + '" fill="none" stroke="#08121a" stroke-width="1.0" pointer-events="none" />' : "";
+  const resLine = document.createElement("div");
+  resLine.style.cssText = "margin-top:8px; font-size:12px; color:#8ec5fc;";
+  resLine.textContent = "この地域の産出：工業力 +" + p.ind + " / 軍需 +" + p.mil + " / 造船 +" + p.dock + " ｜ 資源：🛢️" + p.res.oil + " 🔩" + p.res.steel + " ✈️" + p.res.aluminum + " 🛞" + p.res.rubber;
+  info.appendChild(resLine);
+
+  const adjLine = document.createElement("div");
+  adjLine.className = "muted";
+  adjLine.style.cssText = "font-size:12px; margin-top:3px;";
+  adjLine.textContent = (owner ? owner.name : "") + " 国家全体：工業力 " + (owner ? owner.industry : 0) + " ／ 資源 🛢️" + ownerRes.oil + " 🔩" + ownerRes.steel + " ✈️" + ownerRes.aluminum + " 🛞" + ownerRes.rubber + " ｜ 隣接：" + adjNames;
+  info.appendChild(adjLine);
+}
+
+function filterWorldList(region, btn) {
+  currentWorldFilter = region;
+  if (btn) {
+    document.querySelectorAll("#worldRegionFilter button").forEach(b => b.className = "action secondary");
+    btn.className = "action gold";
+  }
+  renderWorldCountriesTable();
+}
+
+function renderWorldCountriesTable() {
+  const el = document.getElementById("worldCountriesTable");
+  if (!el) return;
+  const st = getWarState();
+  const list = Object.entries(countries).filter(([_, c]) => currentWorldFilter === "all" || c.region === currentWorldFilter);
+
+  el.textContent = "";
+  const table = document.createElement("table");
+  const headTr = document.createElement("tr");
+  ["国家（行タップで地図選択）", "首都", "工業力", "状態"].forEach(h => {
+    const th = document.createElement("th");
+    th.textContent = h;
+    headTr.appendChild(th);
+  });
+  table.appendChild(headTr);
+
+  list.forEach(([code, c]) => {
+    const tr = document.createElement("tr");
+    tr.style.cursor = "pointer";
+    tr.onclick = () => focusCountryOnMap(code);
+
+    const tdName = document.createElement("td");
+    const box = document.createElement("span");
+    box.style.cssText = "display:inline-block; width:10px; height:10px; background:" + c.color + "; margin-right:6px; border-radius:2px;";
+    const strong = document.createElement("strong");
+    strong.textContent = c.name;
+    tdName.appendChild(box);
+    tdName.appendChild(strong);
+
+    const tdCap = document.createElement("td");
+    tdCap.textContent = c.capital;
+
+    const tdInd = document.createElement("td");
+    tdInd.textContent = c.industry;
+
+    const tdSt = document.createElement("td");
+    const isWar = st.wars.includes(code);
+    if (code === "JAP") {
+      tdSt.style.color = "#6fd18b";
+      tdSt.textContent = "プレイヤー";
+    } else if (isWar) {
+      tdSt.style.cssText = "color:#ff4d6d; font-weight:bold;";
+      tdSt.textContent = "🔥 交戦中";
+    } else {
+      tdSt.className = "muted";
+      tdSt.textContent = "関係値 " + c.relation;
+    }
+
+    tr.appendChild(tdName);
+    tr.appendChild(tdCap);
+    tr.appendChild(tdInd);
+    tr.appendChild(tdSt);
+    table.appendChild(tr);
+  });
+
+  el.appendChild(table);
+}
+
+function focusCountryOnMap(code) {
+  const st = getWarState();
+  const found = Object.entries(st.provinces).find(([_, p]) => p.owner === code) || Object.entries(st.provinces).find(([_, p]) => p.core === code);
+  if (found) {
+    selectedProvId = found[0];
+    renderWorld1936Map();
+    document.getElementById("world-map").scrollIntoView({ behavior: "smooth" });
+  }
+}
+
+function clampMapOffset() {
+  const viewport = document.getElementById("mapViewport");
+  if (!viewport) return;
+  const minX = viewport.clientWidth * (1 - mapScale);
+  const minY = viewport.clientHeight * (1 - mapScale);
+  mapX = Math.min(0, Math.max(minX, mapX));
+  mapY = Math.min(0, Math.max(minY, mapY));
+}
+
+function updateMapTransform() {
+  clampMapOffset();
+  const canvas = document.getElementById("mapCanvas");
+  if (canvas) canvas.style.transform = "translate(" + mapX + "px, " + mapY + "px) scale(" + mapScale + ")";
+}
+
+function zoomMap(delta) {
+  mapScale = Math.max(1, Math.min(5, mapScale + delta));
+  if (mapScale === 1) { mapX = 0; mapY = 0; }
+  updateMapTransform();
+}
+
+function resetMap() {
+  mapScale = 1; mapX = 0; mapY = 0;
+  updateMapTransform();
+}
+
+function setupMapDrag() {
+  const viewport = document.getElementById("mapViewport");
+  if (!viewport) return;
+  let isDragging = false, startX = 0, startY = 0;
+
+  viewport.addEventListener("mousedown", (e) => {
+    if (mapScale <= 1) return;
+    isDragging = true; startX = e.clientX - mapX; startY = e.clientY - mapY;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    mapX = e.clientX - startX; mapY = e.clientY - startY; updateMapTransform();
+  });
+  window.addEventListener("mouseup", () => { isDragging = false; });
+
+  viewport.addEventListener("touchstart", (e) => {
+    if (mapScale <= 1 || e.touches.length !== 1) return;
+    isDragging = true; startX = e.touches[0].clientX - mapX; startY = e.touches[0].clientY - mapY;
+  }, { passive: true });
+  viewport.addEventListener("touchmove", (e) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    e.preventDefault();
+    mapX = e.touches[0].clientX - startX; mapY = e.touches[0].clientY - startY; updateMapTransform();
+  }, { passive: false });
+  viewport.addEventListener("touchend", () => { isDragging = false; });
+}
+
+document.querySelector('[data-page="map"]').addEventListener("click", () => {
+  renderWorld1936Map();
+});
 
 // ===================================
 // 12.5 貿易画面・外交画面・資源パネルの描画
