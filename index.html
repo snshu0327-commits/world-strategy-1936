@@ -2,10 +2,27 @@
 <html lang="ja">
 <head>
 <script>
-window.onerror = function(msg, url, line) {
-  alert("エラー発生 (" + line + "行目): " + msg);
-};
+window.addEventListener("DOMContentLoaded", function() {
+  const code = document.querySelectorAll("script")[1].textContent;
+  const lines = code.split("\n");
+  let depth = 0, lastTopLine = 1, lastTopText = "";
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (depth === 0 && line.trim()) {
+      lastTopLine = i + 1;
+      lastTopText = line.trim();
+    }
+    for (const ch of line) {
+      if (ch === "{") depth++;
+      if (ch === "}") depth--;
+    }
+  }
+  if (depth !== 0) {
+    alert("カッコのズレ発見！\n原因の開始位置: スクリプト内 " + lastTopLine + "行目付近\n内容: " + lastTopText + "\n不足している } の数: " + depth + "個");
+  }
+});
 </script>
+
   
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
