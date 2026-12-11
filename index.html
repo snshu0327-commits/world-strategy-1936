@@ -3,7 +3,7 @@
 <head>
 <script>
 window.addEventListener("DOMContentLoaded", function() {
-  const code = document.querySelectorAll("script")[1].textContent;
+   const code = Array.from(document.querySelectorAll("script")).map(s => s.textContent).sort((a, b) => b.length - a.length)[0]; 
   const lines = code.split("\n");
   let depth = 0, lastTopLine = 1, lastTopText = "";
   for (let i = 0; i < lines.length; i++) {
