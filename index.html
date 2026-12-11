@@ -2722,7 +2722,7 @@ function renderWorld1936Map() {
   canvas.id = "mapCanvas";
   canvas.style.transform = "translate(" + mapX + "px, " + mapY + "px) scale(" + mapScale + ")";
 
-  const svgNS = "http://w3.org";
+    const svgNS = "http://" + "www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("class", "world-svg");
   svg.setAttribute("viewBox", "0 0 1000 470");
